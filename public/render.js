@@ -53,7 +53,7 @@ function render() {
   if (typeof FXP !== 'undefined' && FXP.ready()) FXP.drawSfx(ctx, cam.x, cam.y);
   else drawSfx(); // เท็กซ์เจอร์ยังโหลดไม่เสร็จ/โหลดไม่ได้ → ใช้สไปรต์ pixelfx เดิมสำรอง
   drawVFX(true);
-  drawAtmosphere(); drawGrade();
+  drawAtmosphere(); drawGrade(); drawAim();
   drawDamageNumbers();
   // หลอดร่ายเวท
   if (p.casting) { const c = p.casting, bx = p.x - cam.x, by = p.y - cam.y - 98, bw = 96, k = clamp(c.t / c.dur, 0, 1); ctx.save();

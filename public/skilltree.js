@@ -27,8 +27,8 @@ function stPos(sk, i) { const T = SKILL_TREE[sk.id]; if (T) return { x: ST_CX + 
 function stInfo(sk) {
   const p = G.p, lv = p.skills[sk.id] || 0, path = stPathOf(sk), miss = [], short = [], ok = []; let I_cls = '';
   if (path !== 'rand' && path !== 'novice' && path !== 'sub' && path !== p.cls) { const nm = CLASSES[path].name;
-    miss.push(p.cls === 'novice' ? `เปลี่ยนอาชีพเป็น${nm} (ได้ที่ Lv ${CLASS_PICK_LV})` : `เป็นสกิลของอาชีพ${nm} เท่านั้น`); I_cls = 'อาชีพ' + nm; }
-  (p.lv >= sk.req ? ok : (short.push('Lv ' + sk.req), miss)).push(`เลเวลตัวละคร ${sk.req}` + (p.lv < sk.req ? ` (ตอนนี้ ${p.lv})` : ''));
+    miss.push(p.cls === 'novice' ? `เปลี่ยนอาชีพเป็น${nm} (ได้ที่ Job Lv ${CLASS_PICK_LV})` : `เป็นสกิลของอาชีพ${nm} เท่านั้น`); I_cls = 'อาชีพ' + nm; }
+  (p.jlv >= sk.req ? ok : (short.push('Job Lv ' + sk.req), miss)).push(`Job Lv ${sk.req}` + (p.jlv < sk.req ? ` (ตอนนี้ ${p.jlv})` : ''));
   for (const [id, n] of (SKILL_TREE[sk.id] || {}).pre || []) { const have = p.skills[id] || 0, s2 = stFind(id);
     if (have >= n) ok.push(`${s2.name} Lv ${n}`); else { miss.push(`${s2.name} Lv ${n} (ตอนนี้ ${have})`); short.push(s2.name + ' ' + n); } }
   if (I_cls && !short.length) short.push(I_cls);
@@ -45,10 +45,12 @@ PANELS.skills = function () {
   if (!UI.stSel || !list.some(s => s.id === UI.stSel)) { const f = list.find(s => p.skills[s.id]) || list[0]; UI.stSel = f ? f.id : null; }
   const sel = UI.stSel && stFind(UI.stSel), si = sel && stInfo(sel);
   // ด้านบน: เลเวลและแต้มสกิล
-  const xpk = p.lv >= MAX_LV ? 1 : clamp(p.xp / xpNeed(p.lv), 0, 1);
+  const xpk = p.lv >= MAX_LV ? 1 : clamp(p.xp / xpNeed(p.lv), 0, 1), jxk = p.jlv >= MAX_JLV ? 1 : clamp(p.jxp / jxpNeed(p.jlv), 0, 1);
   let h = `<div class="stw" style="--pc:${glow}"><div class="st-top">
-    <div class="st-lv"><small>เลเวล</small><b>${p.lv}</b></div>
-    <div class="st-who"><b>${esc(p.name)}</b> · <span style="color:${CLASSES[p.cls].color}">${clsLabel(p)}</span><div class="st-xp"><i style="width:${(xpk * 100).toFixed(1)}%"></i></div><small class="mut">XP ${fmt(p.xp)} / ${p.lv >= MAX_LV ? 'สูงสุด' : fmt(xpNeed(p.lv))}</small></div>
+    <div class="st-lv"><small>เลเวล</small><b>${p.lv}</b></div><div class="st-lv job"><small>Job Lv</small><b>${p.jlv}</b></div>
+    <div class="st-who"><b>${esc(p.name)}</b> · <span style="color:${CLASSES[p.cls].color}">${clsLabel(p)}</span>
+      <div class="st-xp"><i style="width:${(xpk * 100).toFixed(1)}%"></i></div><small class="mut">EXP ${fmt(p.xp)} / ${p.lv >= MAX_LV ? 'สูงสุด' : fmt(xpNeed(p.lv))} (+${STAT_PTS_PER_LV} แต้มสเตตัส/เวล)</small>
+      <div class="st-xp job"><i style="width:${(jxk * 100).toFixed(1)}%"></i></div><small class="mut">JOB EXP ${fmt(p.jxp)} / ${p.jlv >= MAX_JLV ? 'สูงสุด' : fmt(jxpNeed(p.jlv))} (+${SKILL_PTS_PER_JLV} แต้มสกิล/Job Lv)</small></div>
     <div class="st-sp ${p.skillPts ? 'has' : ''}"><small>Skill Points</small><b>${p.skillPts}</b></div>
     <div class="st-sh"><small>เศษวิญญาณ</small><b class="soul">${p.shards}</b></div></div>`;
   // ด้านซ้าย: สายอาชีพ
@@ -56,7 +58,7 @@ PANELS.skills = function () {
     const subInfo = p.sub && CLASS_UI.SUB[p.sub];
     const nm = c === 'rand' ? 'สกิลสุ่ม' : c === 'sub' ? (subInfo ? subInfo.en : 'สกิลสายย่อย') : CLASSES[c].name;
     const col = c === 'rand' ? '#ff9a3a' : c === 'sub' ? '#d870ff' : CLASSES[c].color;
-    const sub = c === 'rand' ? (p.rand.length ? p.rand.length + ' สกิล' : 'ยังไม่มี') : c === 'sub' ? (subInfo ? subInfo.th : 'เลือกได้ที่ Lv ' + SUB_PICK_LV) : c === 'novice' ? 'สายพื้นฐาน' : c === p.cls ? 'อาชีพของคุณ' : p.cls === 'novice' ? 'เลือกได้ที่ Lv ' + CLASS_PICK_LV : 'ดูได้อย่างเดียว';
+    const sub = c === 'rand' ? (p.rand.length ? p.rand.length + ' สกิล' : 'ยังไม่มี') : c === 'sub' ? (subInfo ? subInfo.th : 'เลือกได้ที่ Job Lv ' + SUB_PICK_LV) : c === 'novice' ? 'สายพื้นฐาน' : c === p.cls ? 'อาชีพของคุณ' : p.cls === 'novice' ? 'เลือกได้ที่ Job Lv ' + CLASS_PICK_LV : 'ดูได้อย่างเดียว';
     const mine = c === 'novice' || c === 'rand' || c === p.cls || (c === 'sub' && !!p.sub);
     return `<button class="st-path ${c === path ? 'on' : ''} ${mine ? '' : 'other'}" data-act="stPath" data-p="${c}" style="--cc:${col}"><span class="dot"></span><span><b>${nm}</b><small>${sub}</small></span><em>${stPathPts(c)}</em></button>`; }).join('') +
     `<div class="st-legend"><span><i class="lg learned"></i>ปลดล็อกแล้ว</span><span><i class="lg avail"></i>เรียนได้ตอนนี้</span><span><i class="lg locked"></i>ยังล็อก</span><span><i class="lg line"></i>เส้น = เงื่อนไข</span></div></div>`;
@@ -128,11 +130,14 @@ const _stShow = UI.show; UI.show = function (id, title) { $('#panel').classList.
 
 // ---------- พรีวิวแอนิเมชันสกิล (ใช้สไปรต์ PNG ของฮีโร่ มอนสเตอร์ และเอฟเฟกต์ pixelfx) ----------
 const ST_PV = { id: null, t0: 0, flash: 0 };
-function stFx(c, kind, el, x, y, k, s, rot) {
+function stFx(c, kind, el, x, y, k, s, rot, fx) {
   if (!ICON_ELS.includes(el)) el = 'arcane';
-  if (typeof FXP !== 'undefined' && FXP.ready()) { // เอนจิน Free Game VFX (วาดตามเวลา k) — กระสุนวนลูปตามนาฬิกา
-    if (k < 0 || k > 1) return; if (kind === 'proj') { FXP.proj(c, x, y, { el, r: 13 * s, vx: Math.cos(rot || 0), vy: Math.sin(rot || 0), x }, performance.now() / 1000); return; }
-    FXP.at(c, kind, el, kind === 'slash' ? x - 46 * s : x, y, k, { s: kind === 'hit' ? s * .9 : s, seed: 3.1 }); return; }
+  if (typeof FXP !== 'undefined' && FXP.ready()) { // เอนจิน pixelfx-main (วาดตามเวลา k) — fallback ไป Free Game VFX
+    if (k < 0 || k > 1) return; if (kind === 'proj') { FXP.proj(c, x, y, { el, fx, r: 13 * s, vx: Math.cos(rot || 0), vy: Math.sin(rot || 0), x }, performance.now() / 1000); return; }
+    const pfxOn = typeof window !== 'undefined' && window.PIXELFX && window.PIXELFX.ready;
+    const ox = kind === 'slash' ? (pfxOn ? x - 34 * s : x - 46 * s) : x;
+    const oy = kind === 'slash' && pfxOn ? y + 10 : y;
+    FXP.at(c, kind, el, ox, oy, k, { s: kind === 'hit' ? s * .85 : s, seed: 3.1, fx }); return; }
  const name = kind + '_' + el, M = SPR.fxm && SPR.fxm[name], im = fxImg(name);
   if (!M || !ready(im) || k < 0 || k > 1) return; const i = kind === 'proj' ? Math.floor(performance.now() / 70) % M.n : Math.min(M.n - 1, Math.floor(k * M.n));
   c.save(); c.translate(x, y); if (rot) c.rotate(rot); c.scale(s, s); c.globalCompositeOperation = 'lighter'; c.globalAlpha = k > .85 ? (1 - k) / .15 : 1;
@@ -150,7 +155,7 @@ function stDummy(c, x, y, hurt) {
   if (hurt) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .22; c.drawImage(im, col * 46, row * 42, 46, 42, x - 46, y - 74, 92, 84); } c.restore();
 }
 function stDrawPreview(c, sk, t, W, H) {
-  const P = 2.6, u = t % P, R = .45, e = u - R, el = sk.el, path = stPathOf(sk), look = path === 'rand' || path === 'novice' || path === 'sub' ? G.p.look : path;
+  const MTP = (sk.fx === 'meteor' || sk.fx === 'fire/meteor') && typeof FXP !== 'undefined' ? FXP.meteor : null, P = MTP ? .45 + MTP.life + .35 : 2.6, u = t % P, R = .45, e = u - R, el = sk.el, path = stPathOf(sk), look = path === 'rand' || path === 'novice' || path === 'sub' ? G.p.look : path;
   c.imageSmoothingEnabled = false; c.clearRect(0, 0, W, H);
   const bg = c.createRadialGradient(W / 2, H * .7, 10, W / 2, H * .6, W * .7); bg.addColorStop(0, '#2a2018'); bg.addColorStop(1, '#070605'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
   c.strokeStyle = 'rgba(120,100,80,.12)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(W / 2, H - 22, 40 + i * 34, 8 + i * 5, 0, 0, 7); c.stroke(); }
@@ -163,24 +168,24 @@ function stDrawPreview(c, sk, t, W, H) {
   if (sk.t === 'melee' && e >= 0 && e < (sk.hits || 1) * .24) { ha = 'attack'; hk = (e % .24) / .24; }
   // เวลาที่เป้าหมายโดนตี
   const hit = te => e >= te && e < te + .28;
-  if (sk.t === 'proj') hitW.push(.42); if (sk.t === 'multi') hitW.push(.45); if (sk.t === 'aoe') hitW.push(.35, .6); if (sk.t === 'nova') hitW.push(.25);
+  if (sk.t === 'proj') hitW.push(.42); if (sk.t === 'multi') hitW.push(.45); if (sk.t === 'aoe') hitW.push(...(MTP ? [MTP.impactT] : [.35, .6])); if (sk.t === 'nova') hitW.push(.25);
   if (sk.t === 'melee') for (let i = 0; i < (sk.hits || 1); i++) hitW.push(i * .24 + .08); if (sk.t === 'dash' && sk.m) hitW.push(.28);
   const hurt = hitW.some(hit);
   stDummy(c, dx, gy, hurt); stHero(c, look, ha, hk, hx, gy);
   if (u < R && !melee) stFx(c, 'buff', el, hx, gy + 4, u / R, .32); // ประจุพลังตอนร่าย
   switch (sk.t) {
-    case 'proj': { const k = clamp(e / .42, 0, 1); if (e >= 0 && e < .42) stFx(c, 'proj', el, hx + 26 + (dx - hx - 40) * k, gy - 44, .5, .7); break; }
+    case 'proj': { const k = clamp(e / .42, 0, 1); if (e >= 0 && e < .42) stFx(c, 'proj', el, hx + 26 + (dx - hx - 40) * k, gy - 44, .5, .75, 0, sk.fx); break; }
     case 'multi': { const n = Math.min(sk.n || 3, 7), k = clamp(e / .45, 0, 1); if (e >= 0 && e < .45) for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .16, L = (dx - hx - 40) * k;
-      stFx(c, 'proj', el, hx + 26 + Math.cos(a) * L, gy - 44 + Math.sin(a) * L, .5, .55, a); } break; }
-    case 'aoe': stFx(c, 'pillar', el, dx, gy + 4, e / .95, .62); break;
-    case 'nova': stFx(c, 'nova', el, hx, gy + 6, e / .85, .95); break;
-    case 'buff': stFx(c, 'buff', el, hx, gy + 6, e / 1.1, .55); break;
-    case 'heal': { stFx(c, 'heal', el, hx, gy - 8, e / 1.1, .62); if (e > .2 && e < 1.2) { c.fillStyle = '#7aff7a'; c.font = 'bold 15px Pridi, serif'; c.textAlign = 'center'; c.globalAlpha = 1 - (e - .2); c.fillText('+HP', hx, gy - 96 - e * 20); c.globalAlpha = 1; } break; }
-    case 'dash': if (!sk.m) stFx(c, 'burst', el, hx, gy + 6, (e - .2) / .7, .5); break;
+      stFx(c, 'proj', el, hx + 26 + Math.cos(a) * L, gy - 44 + Math.sin(a) * L, .5, .6, a, sk.fx); } break; }
+    case 'aoe': if (MTP) stFx(c, 'meteor', el, dx, gy + 4, e / MTP.life, .65, 0, 'fire/meteor'); else stFx(c, 'pillar', el, dx, gy + 4, e / 1.05, .75, 0, sk.fx); break;
+    case 'nova': stFx(c, 'nova', el, hx, gy + 6, e / .95, .85, 0, sk.fx); break;
+    case 'buff': stFx(c, 'buff', el, hx, gy + 6, e / 1.1, .75, 0, sk.fx); break;
+    case 'heal': { stFx(c, 'heal', el, hx, gy + 4, e / 1.1, .75, 0, sk.fx); if (e > .2 && e < 1.2) { c.fillStyle = '#7aff7a'; c.font = 'bold 15px Pridi, serif'; c.textAlign = 'center'; c.globalAlpha = 1 - (e - .2); c.fillText('+HP', hx, gy - 96 - e * 20); c.globalAlpha = 1; } break; }
+    case 'dash': if (!sk.m) { stFx(c, 'hit', el, 64, gy + 4, e / .5, .7, 0, sk.fx); stFx(c, 'burst', el, hx, gy + 6, (e - .2) / .7, .7, 0, sk.fx2 || sk.fx); } break;
   }
-  if (sk.t === 'melee') for (let i = 0; i < (sk.hits || 1); i++) stFx(c, 'slash', el, dx - 10, gy - 6, (e - i * .24) / .3, .85);
-  if (sk.t === 'dash' && sk.m) stFx(c, 'slash', el, dx - 10, gy - 6, (e - .22) / .3, .85);
-  for (const te of hitW) if (sk.t !== 'aoe' || te === .35) stFx(c, 'hit', el, dx - 4, gy - 30, (e - te) / .3, .8);
+  if (sk.t === 'melee') for (let i = 0; i < (sk.hits || 1); i++) stFx(c, 'slash', el, dx - 10, gy - 6, (e - i * .24) / .4, .75, 0, sk.fx);
+  if (sk.t === 'dash' && sk.m) stFx(c, 'slash', el, dx - 10, gy - 6, (e - .22) / .45, .75, 0, sk.fx2 || sk.fx);
+  for (const te of hitW) if (sk.t !== 'aoe' || te === (MTP ? MTP.impactT : .35)) stFx(c, 'hit', el, dx - 4, gy - 30, (e - te) / .35, .75, 0, sk.hitFx);
   // ตัวเลขพลังโจมตี
   if (sk.m && hurt) { const lv = Math.max(1, G.p.skills[sk.id] || 0); c.font = 'bold 14px Pridi, serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(Math.round((sk.m + sk.ml * (lv - 1)) * 100) + '%', dx + 1, gy - 89); c.fillStyle = EL_COLOR[el] || '#fff'; c.fillText(Math.round((sk.m + sk.ml * (lv - 1)) * 100) + '%', dx, gy - 90); }
   const fl = (performance.now() - ST_PV.flash) / 600; if (fl >= 0 && fl < 1) { c.fillStyle = `rgba(255,220,120,${(1 - fl) * .35})`; c.fillRect(0, 0, W, H); }

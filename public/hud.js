@@ -91,6 +91,7 @@ function drawPlayerPlate(p) {
   const P = panelFrame(250, 62, { a: .82 }); ctx.drawImage(P, 92, 14); ctx.textAlign = 'left';
   ctx.font = '600 15px "Cinzel", Pridi, serif'; ctx.fillStyle = GOLD[1]; ctx.fillText('Lv. ' + p.lv, 104, 33); const lw = ctx.measureText('Lv. ' + p.lv).width;
   ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#e8dcc0'; ctx.fillText(p.name, 112 + lw, 33);
+  ctx.textAlign = 'right'; ctx.font = '600 12px "Cinzel", Pridi, serif'; ctx.fillStyle = '#7ad8ff'; ctx.fillText('Job ' + p.jlv, 330, 33); ctx.textAlign = 'left';
   const hpK = clamp(p.hp / ST.maxHp, 0, 1), mpK = clamp(p.mp / ST.maxMp, 0, 1); HUD.hpLag = HUD.hpLag == null ? hpK : Math.max(hpK, HUD.hpLag - .5 / 60);
   glossBar(104, 40, 226, 12, hpK, VIS.PAL.hp, HUD.hpLag); glossBar(104, 56, 226, 9, mpK, VIS.PAL.mp);
   ctx.drawImage(barFrame(226, 12), 100, 36); ctx.drawImage(barFrame(226, 9), 100, 52);
@@ -105,10 +106,12 @@ function drawHUD() {
   // แผงล่าง (ขยายเต็มความกว้างเพื่อรองรับช่องสกิล 12 ช่อง · ลบลูกแก้วเลือด/มานาด้านล่างออก)
   const pw = W - 160, px0 = (W - pw) / 2, py0 = H - 100; ctx.drawImage(panelFrame(pw, 100, { gem: '#e8c25a' }), px0, py0);
   // EXP
-  const xk = p.lv >= MAX_LV ? 1 : p.xp / xpNeed(p.lv), ex = px0 + 24, ew = pw - 48, ey = py0 + 12;
-  glossBar(ex, ey, ew, 9, clamp(xk, 0, 1), VIS.PAL.xp); ctx.drawImage(barFrame(ew, 9), ex - 4, ey - 4);
-  for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ex + ew * i / 10, ey, 1, 9); }
-  ctx.textAlign = 'left'; ctx.font = '11px Pridi, serif'; label(p.lv >= MAX_LV ? 'เลเวลสูงสุด 50' : 'EXP ' + fmt(p.xp) + ' / ' + fmt(xpNeed(p.lv)) + '  (' + (xk * 100).toFixed(1) + '%)', W / 2, ey - 6, '#f0dca0', '11px Pridi, serif');
+  const xk = p.lv >= MAX_LV ? 1 : p.xp / xpNeed(p.lv), jk = p.jlv >= MAX_JLV ? 1 : p.jxp / jxpNeed(p.jlv), ex = px0 + 24, ew = pw - 48, ey = py0 + 7, jy = py0 + 20, bh = 11;
+  const bar = (y, k, pal, txt) => { glossBar(ex, y, ew, bh, clamp(k, 0, 1), pal); ctx.drawImage(barFrame(ew, bh), ex - 4, y - 4);
+    for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ex + ew * i / 10, y, 1, bh); }
+    ctx.textAlign = 'center'; label(txt, W / 2, y + bh - 2, '#f6ecc8', '10px Pridi, serif'); };
+  bar(ey, xk, VIS.PAL.xp, p.lv >= MAX_LV ? 'LV ' + p.lv + ' · เลเวลสูงสุด' : 'LV ' + p.lv + ' · EXP ' + fmt(p.xp) + ' / ' + fmt(xpNeed(p.lv)) + '  (' + (xk * 100).toFixed(1) + '%)  · +' + STAT_PTS_PER_LV + ' แต้มสเตตัส/เวล');
+  bar(jy, jk, VIS.PAL.job, p.jlv >= MAX_JLV ? 'JOB ' + p.jlv + ' · Job สูงสุด' : 'JOB ' + p.jlv + ' · EXP ' + fmt(p.jxp) + ' / ' + fmt(jxpNeed(p.jlv)) + '  (' + (jk * 100).toFixed(1) + '%)  · +' + SKILL_PTS_PER_JLV + ' แต้มสกิล/Job Lv');
   // ทอง / เศษวิญญาณ / อาชีพ
   ctx.textAlign = 'left'; const ix = px0 + 18, iy = py0 + 36;
   drawItemSheet(ctx, { kind: 'gold' }, ix + 8, iy + 6, 20); ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#f2d24b'; ctx.fillText(fmt(p.gold), ix + 22, iy + 11);
@@ -127,6 +130,7 @@ function drawHUD() {
       if (p.mp < sk.mp) { ctx.fillStyle = 'rgba(20,40,140,.5)'; ctx.fillRect(0, 0, ss, ss); } if (!p.skills[id]) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(0, 0, ss, ss); } }
     if (st.flash > 0 || st.press > 0 || hov) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = st.flash > 0 ? `rgba(255,236,160,${st.flash * 2.5})` : hov ? 'rgba(255,220,140,.7)' : `rgba(255,255,255,${st.press * 4})`; ctx.lineWidth = 2; ctx.strokeRect(-1, -1, ss + 2, ss + 2); if (st.press > 0 && sk) glow(ctx, EL_COLOR[sk.el] || '#fff', ss / 2, ss / 2, ss, st.press * 3); ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = '#0a0604'; ctx.fillRect(-3, -3, 15, 15); ctx.strokeStyle = GOLD[2]; ctx.lineWidth = 1; ctx.strokeRect(-2.5, -2.5, 14, 14); ctx.font = 'bold 11px "Cinzel", Pridi'; ctx.fillStyle = GOLD[0]; ctx.textAlign = 'center'; ctx.fillText(skeys[i], 4.5, 8.5);
+    if (AIM.on && AIM.id === id) { ctx.strokeStyle = '#ffd06a'; ctx.lineWidth = 3; ctx.strokeRect(-2, -2, ss + 4, ss + 4); }
     ctx.restore(); HUD_R.push({ x, y: sy, w: ss, h: ss, k: 'skill', i }); }
   // ปุ่มออโต้
   const ax = sx + 12 * (ss + sgap) + 10; ctx.drawImage(slotFrame(ss, p.auto.on ? '#ffd86a' : null), ax - 4, sy - 4);

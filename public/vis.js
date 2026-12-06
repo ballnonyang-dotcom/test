@@ -10,7 +10,7 @@ const VIS = {
   PAL: {
     ink: '#e8dcc0', mut: '#9a8a6a', gold: '#e8c25a', gold2: '#b8862a', gold3: '#6a4a18', goldHi: '#fff0b0',
     frame: '#0d0a08', frame2: '#1a1410', moon: '#a8c0ff', torch: '#ff9a3a', arcane: '#b46bff',
-    hp: ['#3a0306', '#a3101a', '#ff3a3a'], mp: ['#030a3a', '#1a3ad0', '#5a8aff'], xp: ['#5a3a08', '#d89a20', '#ffe08a'],
+    hp: ['#3a0306', '#a3101a', '#ff3a3a'], mp: ['#030a3a', '#1a3ad0', '#5a8aff'], xp: ['#5a3a08', '#d89a20', '#ffe08a'], job: ['#04243a', '#1f78a8', '#7ad8ff'],
   },
   // แสงแวดล้อมต่อโซน: amb = ความมืด (ยิ่งน้อยยิ่งสว่าง) · tint = สีเงา · fog = ความหนาหมอก · rays = ลำแสงจันทร์
   ZONE: {

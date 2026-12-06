@@ -93,10 +93,12 @@ function tickWorld(dt) {
   }
   respawnTick(dt);
   // กระสุน
-  for (let i = G.proj.length - 1; i >= 0; i--) { const b = G.proj[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; let dead = b.life <= 0 || blocked(b.x, b.y + 20);
+  for (let i = G.proj.length - 1; i >= 0; i--) { const b = G.proj[i];
+    if (b.home && b.home.alive) { const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx), ta = Math.atan2(b.home.y - 16 - b.y, b.home.x - b.x), d = ((ta - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI, na = a + Math.max(-9 * dt, Math.min(9 * dt, d)); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; } // กระสุนล็อกเป้า: เลี้ยวตามเป้า
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; let dead = b.life <= 0 || blocked(b.x, b.y + 20);
     if (b.ghost) { } else if (b.enemy) { if (!p.dead && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 22) { hurtPlayer(b.dmg); dead = true; } }
-    else for (const m of G.mons) if (m.alive && !b.hitSet.has(m) && Math.hypot(b.x - m.x, b.y - (m.y - (MON[m.type].dboss ? 50 : 16))) < (MON[m.type].dboss ? 70 : m.boss ? 40 : 24)) { b.hitSet.add(m); dmgToMon(m, b.dmg, b.el, b); if (b.pierce-- <= 0) { dead = true; break; } }
-    if (dead) { G.proj.splice(i, 1); fxBurst(b.x, b.y, EL_COLOR[b.el] || '#c8f', 3); playFx('hit', b.el, b.x, b.y + 8, { s: .6 }); } }
+    else for (const m of G.mons) if (m.alive && !b.hitSet.has(m) && (!b.only || b.only === m) && Math.hypot(b.x - m.x, b.y - (m.y - (MON[m.type].dboss ? 50 : 16))) < (MON[m.type].dboss ? 70 : m.boss ? 40 : 24)) { b.hitSet.add(m); dmgToMon(m, b.dmg, b.el, b); if (b.pierce-- <= 0) { dead = true; break; } }
+    if (dead) { G.proj.splice(i, 1); fxBurst(b.x, b.y, EL_COLOR[b.el] || '#c8f', 3); playFx('hit', b.el, b.x, b.y + 8, { s: .75, fx: b.hitFx || undefined }); } }
   // เอฟเฟกต์
   for (let i = G.fx.length - 1; i >= 0; i--) { const f = G.fx[i]; f.t += dt; if (f.vx !== undefined) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; }
     if (f.t >= f.life) { if (f.then) f.then(); if (f.hurt && !p.dead && Math.hypot(p.x - f.hurt.x, p.y - f.hurt.y) < f.hurt.r) hurtPlayer(f.hurt.d, 'aoe'); G.fx.splice(i, 1); } }

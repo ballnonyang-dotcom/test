@@ -115,10 +115,13 @@ function drawMonSheet(m, st) {
 // kind: proj burst nova slash heal buff pillar hit
 function playFx(kind, el, x, y, o = {}) {
   if (!ICON_ELS.includes(el)) el = 'arcane';
-  if (o.net) netFx(kind, el, x, y, o);
-  const name = kind + '_' + el; if (!(typeof FXP !== 'undefined' && FXP.ready())) fxImg(name);
-  const life = o.dur || { proj: .6, burst: .55, nova: .7, slash: .26, heal: .8, buff: .9, pillar: .9, hit: .25 }[kind];
-  G.sfx.push({ name, x, y, t: 0, life, s: o.s || 1, rot: o.rot || 0, flip: o.flip || 0, follow: o.follow || null, add: o.add !== false });
+  const fx = o.fx || (String(kind).includes('/') ? kind : null);
+  const pfxDur = (typeof window !== 'undefined' && window.PIXELFX && window.PIXELFX.ready) ? window.PIXELFX.durationOf(fx || kind, el) : 0;
+  const life = o.dur || ((kind === 'meteor' || fx === 'fire/meteor') && typeof FXP !== 'undefined' ? FXP.meteor.life : 0) || pfxDur || { proj: .6, burst: .55, nova: .7, slash: .26, heal: .8, buff: .9, pillar: .9, hit: .25 }[kind] || .7;
+  if (o.net) netFx(kind, el, x, y, { ...o, fx, dur: life });
+  const baseKind = String(kind).includes('/') ? 'burst' : kind;
+  const name = baseKind + '_' + el; if (!(typeof FXP !== 'undefined' && FXP.ready())) fxImg(name);
+  G.sfx.push({ name, fx, el, x, y, t: 0, life, s: o.s || 1, rot: o.rot || 0, flip: o.flip || 0, follow: o.follow || null, add: o.add !== false });
   if (o.shake) G.shake = Math.max(G.shake || 0, o.shake);
 }
 function tickSfx(dt) { for (let i = G.sfx.length - 1; i >= 0; i--) { const f = G.sfx[i]; f.t += dt; if (f.follow) { f.x = f.follow.x; f.y = f.follow.y; } if (f.t >= f.life) G.sfx.splice(i, 1); } G.shake = Math.max(0, (G.shake || 0) - dt * 30); }

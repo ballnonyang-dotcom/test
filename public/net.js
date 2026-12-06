@@ -58,8 +58,8 @@ function onNet(m) {
     case 'joined': upsertOther(m.id, m); break;
     case 'left': G && G.others.delete(m.id); break;
     case 'chat': chatLine(m.sys ? null : m.name, m.text, m.sys ? (m.color || '#c8a8ff') : m.ch === 'w' ? '#ff9ae8' : m.ch === 'p' ? '#7aff9a' : '#cfe4ff'); break;
-    case 'fx': if (G && near(m.x, m.y)) playFx(m.k, m.el, m.x, m.y, { s: m.s, rot: m.rot, flip: m.flip }); break;
-    case 'pj': if (G && near(m.x, m.y)) G.proj.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, dmg: 0, el: m.el, life: m.life, pierce: 0, hitSet: new Set(), r: m.r, ghost: 1 }); break;
+    case 'fx': if (G && near(m.x, m.y)) playFx(m.k, m.el, m.x, m.y, { s: m.s, rot: m.rot, flip: m.flip, fx: m.fx || undefined, dur: m.dur || undefined }); break;
+    case 'pj': if (G && near(m.x, m.y)) G.proj.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, dmg: 0, el: m.el, life: m.life, pierce: 0, hitSet: new Set(), r: m.r, fx: m.fx || null, ghost: 1 }); break;
     case 'boss': NET.bosses[m.z] = m; applyBoss(m); break;
     case 'pxp': if (G && !G.p.dead && Math.hypot(G.p.x - m.x, G.p.y - m.y) < 900) { gainXp(m.xp); floatText(G.p.x, G.p.y - 70, '+' + fmt(m.xp) + ' XP ปาร์ตี้', '#7aff9a'); } break;
     case 'party': NET.party = (m.members || []).filter(x => x.id !== NET.id); break;
@@ -91,8 +91,8 @@ function applyBoss(b) {
 function netBossHit(m, d) { if (NET.logged && NET.online) nsend({ t: 'bd', z: m.grp.zone, d: Math.round(d), name: m.name }); }
 const bossShared = () => NET.logged && NET.online;
 function netKill(xp, m) { if (NET.logged && NET.party.length) nsend({ t: 'kill', xp, x: Math.round(m.x), y: Math.round(m.y) }); }
-function netFx(kind, el, x, y, o) { if (NET.logged) nsend({ t: 'fx', k: kind, el, x: Math.round(x), y: Math.round(y), s: o.s || 1, rot: o.rot || 0, flip: o.flip ? 1 : 0 }); }
-function netProj(b) { if (NET.logged) nsend({ t: 'pj', x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), el: b.el, r: b.r, life: b.life }); }
+function netFx(kind, el, x, y, o) { if (NET.logged) nsend({ t: 'fx', k: kind, fx: o.fx || '', dur: o.dur || 0, el, x: Math.round(x), y: Math.round(y), s: o.s || 1, rot: o.rot || 0, flip: o.flip ? 1 : 0 }); }
+function netProj(b) { if (NET.logged) nsend({ t: 'pj', x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), el: b.el, r: b.r, life: b.life, fx: b.fx || '' }); }
 
 function setNet() {
   const srv = window.SELECTED_SERVER || 'Nava';
