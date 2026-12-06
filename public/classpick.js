@@ -64,7 +64,7 @@ const CP = {
   confirmSub() {
     const p = G.p, m = MAIN_OF_CORE[p.cls], s = CP.selSub && CLASS_UI.SUB[CP.selSub];
     if (!s || !m || p.lv < SUB_PICK_LV || p.sub || SUB_PARENT[s.id] !== m.id) return; // เงื่อนไขเลเวล + ต้องเป็นสายย่อยของอาชีพนี้เท่านั้น
-    p.sub = s.id; CP.close(); fxRing(p.x, p.y, m.color);
+    p.sub = s.id; if (typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[s.id] && SUB_SKILLS[s.id][0]) { const sk = SUB_SKILLS[s.id][0]; p.skills[sk.id] = 1; const j = p.hotbar.indexOf(null); if (j >= 0) p.hotbar[j] = sk.id; } CP.close(); fxRing(p.x, p.y, m.color);
     UI.toast('คุณเลือกสาย ' + s.en + ' (' + s.th + ') แล้ว!'); note('สายย่อย: ' + s.en + ' · ' + s.th, m.color);
     if (typeof saveGame === 'function') saveGame();
     if (UI.open === 'char' || UI.open === 'skills') UI.refresh();

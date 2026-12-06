@@ -102,53 +102,49 @@ function drawPlayerPlate(p) {
 function drawHUD() {
   const p = G.p; HUD_R = []; const y0 = H - HUD_H;
   drawPlayerPlate(p);
-  // แผงล่าง
-  const pw = W - 320, px0 = (W - pw) / 2, py0 = H - 100; ctx.drawImage(panelFrame(pw, 100, { gem: '#e8c25a' }), px0, py0);
+  // แผงล่าง (ขยายเต็มความกว้างเพื่อรองรับช่องสกิล 12 ช่อง · ลบลูกแก้วเลือด/มานาด้านล่างออก)
+  const pw = W - 160, px0 = (W - pw) / 2, py0 = H - 100; ctx.drawImage(panelFrame(pw, 100, { gem: '#e8c25a' }), px0, py0);
   // EXP
   const xk = p.lv >= MAX_LV ? 1 : p.xp / xpNeed(p.lv), ex = px0 + 24, ew = pw - 48, ey = py0 + 12;
   glossBar(ex, ey, ew, 9, clamp(xk, 0, 1), VIS.PAL.xp); ctx.drawImage(barFrame(ew, 9), ex - 4, ey - 4);
   for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ex + ew * i / 10, ey, 1, 9); }
   ctx.textAlign = 'left'; ctx.font = '11px Pridi, serif'; label(p.lv >= MAX_LV ? 'เลเวลสูงสุด 50' : 'EXP ' + fmt(p.xp) + ' / ' + fmt(xpNeed(p.lv)) + '  (' + (xk * 100).toFixed(1) + '%)', W / 2, ey - 6, '#f0dca0', '11px Pridi, serif');
   // ทอง / เศษวิญญาณ / อาชีพ
-  ctx.textAlign = 'left'; const ix = px0 + 22, iy = py0 + 38;
+  ctx.textAlign = 'left'; const ix = px0 + 18, iy = py0 + 36;
   drawItemSheet(ctx, { kind: 'gold' }, ix + 8, iy + 6, 20); ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#f2d24b'; ctx.fillText(fmt(p.gold), ix + 22, iy + 11);
   drawItemSheet(ctx, { kind: 'shard' }, ix + 8, iy + 28, 20); ctx.fillStyle = '#c8a8ff'; ctx.fillText(String(p.shards), ix + 22, iy + 33);
   ctx.font = '11px Pridi, serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText(clsLabel(p), ix, iy + 54);
-  // ช่องสกิล 6 ช่อง
-  const ss = 50, sy = py0 + 34, sx = px0 + 130;
-  for (let i = 0; i < 6; i++) { const x = sx + i * (ss + 10), id = p.hotbar[i], sk = id && getSkill(id), st = HUD.slot[i] || (HUD.slot[i] = { cd: 0, flash: 0, press: 0 });
+  // ช่องสกิล 12 ช่อง (คีย์ลัด 1-0, -, =)
+  const ss = 46, sgap = 6, sy = py0 + 36, sx = px0 + 148, skeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+  for (let i = 0; i < 12; i++) { const x = sx + i * (ss + sgap), id = p.hotbar[i], sk = id && getSkill(id), st = HUD.slot[i] || (HUD.slot[i] = { cd: 0, flash: 0, press: 0 });
     const cd = id ? p.cds[id] || 0 : 0; if (cd > st.cd + .05) st.press = .18; if (st.cd > 0 && cd <= 0) st.flash = .35; st.cd = cd; st.press = Math.max(0, st.press - 1 / 60); st.flash = Math.max(0, st.flash - 1 / 60);
     const hov = MOUSE.x >= x && MOUSE.x <= x + ss && MOUSE.y >= sy && MOUSE.y <= sy + ss, sc = 1 - st.press * .5;
     ctx.save(); ctx.translate(x + ss / 2, sy + ss / 2); ctx.scale(sc, sc); ctx.translate(-ss / 2, -ss / 2);
     ctx.drawImage(slotFrame(ss), -4, -4);
     if (sk) { skillIcon(ctx, sk, 0, 0, ss);
       if (cd > 0) { const k = clamp(cd / sk.cd, 0, 1); ctx.fillStyle = 'rgba(0,0,0,.68)'; ctx.beginPath(); ctx.moveTo(ss / 2, ss / 2); ctx.arc(ss / 2, ss / 2, ss * .75, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.closePath(); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, ss, ss); ctx.clip(); ctx.beginPath(); ctx.moveTo(ss / 2, ss / 2); ctx.arc(ss / 2, ss / 2, ss * .75, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.restore();
-        label(cd >= 10 ? cd.toFixed(0) : cd.toFixed(1), ss / 2, ss / 2 + 6, '#fff', 'bold 16px "Cinzel", Pridi, serif'); }
+        label(cd >= 10 ? cd.toFixed(0) : cd.toFixed(1), ss / 2, ss / 2 + 6, '#fff', 'bold 15px "Cinzel", Pridi, serif'); }
       if (p.mp < sk.mp) { ctx.fillStyle = 'rgba(20,40,140,.5)'; ctx.fillRect(0, 0, ss, ss); } if (!p.skills[id]) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(0, 0, ss, ss); } }
     if (st.flash > 0 || st.press > 0 || hov) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = st.flash > 0 ? `rgba(255,236,160,${st.flash * 2.5})` : hov ? 'rgba(255,220,140,.7)' : `rgba(255,255,255,${st.press * 4})`; ctx.lineWidth = 2; ctx.strokeRect(-1, -1, ss + 2, ss + 2); if (st.press > 0 && sk) glow(ctx, EL_COLOR[sk.el] || '#fff', ss / 2, ss / 2, ss, st.press * 3); ctx.globalCompositeOperation = 'source-over'; }
-    ctx.fillStyle = '#0a0604'; ctx.fillRect(-3, -3, 15, 15); ctx.strokeStyle = GOLD[2]; ctx.lineWidth = 1; ctx.strokeRect(-2.5, -2.5, 14, 14); ctx.font = 'bold 11px "Cinzel", Pridi'; ctx.fillStyle = GOLD[0]; ctx.textAlign = 'center'; ctx.fillText(i + 1, 4.5, 8.5);
+    ctx.fillStyle = '#0a0604'; ctx.fillRect(-3, -3, 15, 15); ctx.strokeStyle = GOLD[2]; ctx.lineWidth = 1; ctx.strokeRect(-2.5, -2.5, 14, 14); ctx.font = 'bold 11px "Cinzel", Pridi'; ctx.fillStyle = GOLD[0]; ctx.textAlign = 'center'; ctx.fillText(skeys[i], 4.5, 8.5);
     ctx.restore(); HUD_R.push({ x, y: sy, w: ss, h: ss, k: 'skill', i }); }
   // ปุ่มออโต้
-  const ax = sx + 6 * (ss + 10) + 10; ctx.drawImage(slotFrame(ss, p.auto.on ? '#ffd86a' : null), ax - 4, sy - 4);
-  ctx.save(); ctx.translate(ax + ss / 2, sy + ss / 2 - 5); ctx.rotate(p.auto.on ? G.t * 2 : 0); ctx.strokeStyle = p.auto.on ? '#ffd86a' : '#a08a5a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 12, .3, 2.8); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 12, 3.44, 5.94); ctx.stroke();
-  ctx.fillStyle = ctx.strokeStyle; for (const a of [2.8, 5.94]) { ctx.beginPath(); ctx.moveTo(Math.cos(a) * 12 - 4, Math.sin(a) * 12); ctx.lineTo(Math.cos(a) * 12 + 4, Math.sin(a) * 12); ctx.lineTo(Math.cos(a + .5) * 12, Math.sin(a + .5) * 12); ctx.fill(); } ctx.restore();
+  const ax = sx + 12 * (ss + sgap) + 10; ctx.drawImage(slotFrame(ss, p.auto.on ? '#ffd86a' : null), ax - 4, sy - 4);
+  ctx.save(); ctx.translate(ax + ss / 2, sy + ss / 2 - 5); ctx.rotate(p.auto.on ? G.t * 2 : 0); ctx.strokeStyle = p.auto.on ? '#ffd86a' : '#a08a5a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 11, .3, 2.8); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 11, 3.44, 5.94); ctx.stroke();
+  ctx.fillStyle = ctx.strokeStyle; for (const a of [2.8, 5.94]) { ctx.beginPath(); ctx.moveTo(Math.cos(a) * 11 - 4, Math.sin(a) * 11); ctx.lineTo(Math.cos(a) * 11 + 4, Math.sin(a) * 11); ctx.lineTo(Math.cos(a + .5) * 11, Math.sin(a + .5) * 11); ctx.fill(); } ctx.restore();
   label(p.auto.on ? 'ออโต้' : 'T', ax + ss / 2, sy + ss - 4, p.auto.on ? '#ffe9a0' : '#c8b890', '10px Pridi, serif');
   if (p.auto.on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#ffc84a', ax + ss / 2, sy + ss / 2, 40, .25 + Math.sin(G.t * 5) * .12); ctx.globalCompositeOperation = 'source-over'; }
   HUD_R.push({ x: ax, y: sy, w: ss, h: ss, k: 'auto' });
   // เข็มขัดยา Q E R F (ใช้ไอคอนจาก items.png)
-  const belt = [p.potSlot[0], p.potSlot[1], 'rv1', 'herb'], keys = ['Q', 'E', 'R', 'F'], bx = ax + ss + 22;
-  for (let i = 0; i < 4; i++) { const x = bx + i * (ss + 8), id = belt[i]; ctx.drawImage(slotFrame(ss), x - 4, sy - 4); let n = 0;
-    if (id === 'herb') { n = countItem(p, 'mat', 'herb_red'); if (!drawItemSheet(ctx, { kind: 'mat', id: 'herb_red' }, x + ss / 2, sy + ss / 2, 42)) { ctx.fillStyle = '#c4303a'; ctx.beginPath(); ctx.arc(x + 20, sy + 22, 6, 0, 7); ctx.fill(); } }
+  const belt = [p.potSlot[0], p.potSlot[1], 'rv1', 'herb'], keys = ['Q', 'E', 'R', 'F'], bx = ax + ss + 14;
+  for (let i = 0; i < 4; i++) { const x = bx + i * (ss + sgap), id = belt[i]; ctx.drawImage(slotFrame(ss), x - 4, sy - 4); let n = 0;
+    if (id === 'herb') { n = countItem(p, 'mat', 'herb_red'); if (!drawItemSheet(ctx, { kind: 'mat', id: 'herb_red' }, x + ss / 2, sy + ss / 2, 38)) { ctx.fillStyle = '#c4303a'; ctx.beginPath(); ctx.arc(x + 20, sy + 22, 6, 0, 7); ctx.fill(); } }
     else { const P0 = POTIONS.find(q => q.id === id); n = POTIONS.filter(q => (P0.hp ? q.hp : P0.mp ? q.mp : q.hpP)).reduce((a, q) => a + countItem(p, 'potion', q.id), 0);
-      if (!drawItemSheet(ctx, { kind: 'potion', id }, x + ss / 2, sy + ss / 2, 44)) { ctx.fillStyle = P0.color; ctx.beginPath(); ctx.arc(x + ss / 2, sy + ss / 2, 12, 0, 7); ctx.fill(); } }
+      if (!drawItemSheet(ctx, { kind: 'potion', id }, x + ss / 2, sy + ss / 2, 40)) { ctx.fillStyle = P0.color; ctx.beginPath(); ctx.arc(x + ss / 2, sy + ss / 2, 11, 0, 7); ctx.fill(); } }
     if (!n) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x, sy, ss, ss); }
-    ctx.textAlign = 'right'; ctx.font = 'bold 12px Pridi, serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(String(n), x + ss - 3, sy + ss - 4); ctx.fillStyle = n ? '#fff' : '#a05050'; ctx.fillText(String(n), x + ss - 3, sy + ss - 4);
+    ctx.textAlign = 'right'; ctx.font = 'bold 11px Pridi, serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(String(n), x + ss - 3, sy + ss - 4); ctx.fillStyle = n ? '#fff' : '#a05050'; ctx.fillText(String(n), x + ss - 3, sy + ss - 4);
     ctx.fillStyle = '#0a0604'; ctx.fillRect(x - 3, sy - 3, 15, 15); ctx.strokeStyle = GOLD[2]; ctx.lineWidth = 1; ctx.strokeRect(x - 2.5, sy - 2.5, 14, 14); ctx.textAlign = 'center'; ctx.font = 'bold 11px "Cinzel", Pridi'; ctx.fillStyle = GOLD[0]; ctx.fillText(keys[i], x + 4.5, sy + 8.5);
     HUD_R.push({ x, y: sy, w: ss, h: ss, k: 'belt', i }); }
-  // ลูกแก้ว
-  const hpK = clamp(p.hp / ST.maxHp, 0, 1);
-  drawOrb(92, H - 84, 52, hpK, VIS.PAL.hp, 'L', fmt(Math.max(0, p.hp)) + '/' + fmt(ST.maxHp), hpK < .3 && !p.dead);
-  drawOrb(W - 92, H - 84, 52, clamp(p.mp / ST.maxMp, 0, 1), VIS.PAL.mp, 'R', fmt(p.mp) + '/' + fmt(ST.maxMp));
   // แต้มที่ยังไม่ใช้
   if (p.statPts || p.skillPts) { const t = (p.statPts ? 'แต้มสเตตัส ' + p.statPts + ' (C)  ' : '') + (p.skillPts ? 'แต้มสกิล ' + p.skillPts + ' (K)' : ''); ctx.font = '12px Pridi'; const w = ctx.measureText(t).width + 26, bx2 = px0 + 20, by2 = py0 - 26;
     ctx.drawImage(panelFrame(Math.ceil(w), 22, { a: .9 }), bx2, by2); ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#ffd84a', bx2 + 10, by2 + 11, 14, .5 + Math.sin(G.t * 4) * .3); ctx.globalCompositeOperation = 'source-over';

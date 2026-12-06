@@ -775,3 +775,79 @@ const CLASS_UI = {
 const MAIN_OF_CORE = {}; for (const m of CLASS_UI.MAIN) MAIN_OF_CORE[m.core] = m;
 const SUB_PARENT = {}; for (const m of CLASS_UI.MAIN) for (const s of m.subs) SUB_PARENT[s] = m.id;
 function clsLabel(p) { const c = CLASSES[p.cls] ? CLASSES[p.cls].name : ''; const s = p.sub && CLASS_UI.SUB[p.sub]; return s ? c + ' · ' + s.en : c; }
+
+// ===== สกิลใหม่สำหรับ 12 คลาสย่อย (คลาสละ 4 สกิล · รวม 48 สกิล) =====
+const SUB_SKILLS = {
+  berserker: [
+    { id: 'sb_bsk1', name: 'Blood Cleave', t: 'melee', hits: 2, m: 1.8, ml: .22, mp: 14, cd: 2.2, req: 35, el: 'blood' },
+    { id: 'sb_bsk2', name: 'Crimson Nova', t: 'nova', m: 2.2, ml: .26, r: 150, mp: 24, cd: 5.5, req: 38, el: 'blood' },
+    { id: 'sb_bsk3', name: 'Frenzy Roar', t: 'buff', buff: { aspd: 35, crit: 12 }, bl: 3, dur: 16, mp: 22, cd: 24, req: 42, el: 'blood' },
+    { id: 'sb_bsk4', name: 'Bloodbath Pillar', t: 'aoe', m: 4.5, ml: .52, r: 145, mp: 42, cd: 9, req: 45, el: 'blood' },
+  ],
+  guardian: [
+    { id: 'sb_grd1', name: 'Shield Bash', t: 'melee', hits: 1, m: 1.7, ml: .20, mp: 12, cd: 2.5, req: 35, el: 'phys', slow: 1 },
+    { id: 'sb_grd2', name: 'Aegis Slam', t: 'nova', m: 2.1, ml: .24, r: 160, mp: 22, cd: 6, req: 38, el: 'phys', slow: 1 },
+    { id: 'sb_grd3', name: 'Iron Bastion', t: 'buff', buff: { def: 55, hp: 180 }, bl: 10, dur: 20, mp: 24, cd: 26, req: 42, el: 'phys' },
+    { id: 'sb_grd4', name: 'Titan Pillar', t: 'aoe', m: 4.0, ml: .46, r: 165, mp: 40, cd: 9.5, req: 45, el: 'phys', slow: 1 },
+  ],
+  weaponmaster: [
+    { id: 'sb_wpm1', name: 'Tempest Slash', t: 'melee', hits: 3, m: 1.15, ml: .15, mp: 14, cd: 2.0, req: 35, el: 'wind' },
+    { id: 'sb_wpm2', name: 'Whirlwind', t: 'nova', m: 2.3, ml: .28, r: 155, mp: 24, cd: 5, req: 38, el: 'wind' },
+    { id: 'sb_wpm3', name: 'Battle Focus', t: 'buff', buff: { atk: 38, crit: 10 }, bl: 6, dur: 18, mp: 20, cd: 24, req: 42, el: 'wind' },
+    { id: 'sb_wpm4', name: 'Blade Storm', t: 'aoe', m: 4.6, ml: .54, r: 155, mp: 44, cd: 9, req: 45, el: 'wind' },
+  ],
+  duelist: [
+    { id: 'sb_due1', name: 'Phantom Thrust', t: 'proj', m: 2.0, ml: .24, mp: 12, cd: 2.0, req: 35, el: 'phys', pierce: 3 },
+    { id: 'sb_due2', name: 'Cross Cut', t: 'melee', hits: 2, m: 1.65, ml: .20, mp: 16, cd: 3.2, req: 38, el: 'phys', dot: 1 },
+    { id: 'sb_due3', name: 'Riposte Stance', t: 'buff', buff: { dodge: 18, aspd: 28 }, bl: 3, dur: 16, mp: 20, cd: 24, req: 42, el: 'wind' },
+    { id: 'sb_due4', name: 'Execution Burst', t: 'aoe', m: 4.8, ml: .56, r: 135, mp: 42, cd: 9, req: 45, el: 'phys' },
+  ],
+  arcane: [
+    { id: 'sb_arc1', name: 'Arcane Lance', t: 'proj', m: 2.1, ml: .25, mp: 16, cd: 1.8, req: 35, el: 'arcane', pierce: 4 },
+    { id: 'sb_arc2', name: 'Mana Nova', t: 'nova', m: 2.4, ml: .28, r: 165, mp: 26, cd: 5.5, req: 38, el: 'arcane' },
+    { id: 'sb_arc3', name: 'Arcane Shield', t: 'buff', buff: { def: 45, mp: 120 }, bl: 10, dur: 20, mp: 24, cd: 26, req: 42, el: 'arcane' },
+    { id: 'sb_arc4', name: 'Starfall Pillar', t: 'aoe', m: 4.9, ml: .58, r: 165, mp: 48, cd: 9.5, req: 45, el: 'arcane' },
+  ],
+  elemental: [
+    { id: 'sb_ele1', name: 'Frost Bolt', t: 'proj', m: 1.9, ml: .22, mp: 14, cd: 1.5, req: 35, el: 'cold', slow: 1 },
+    { id: 'sb_ele2', name: 'Frost Pillar', t: 'aoe', m: 2.8, ml: .32, r: 140, mp: 28, cd: 5.5, req: 38, el: 'cold', slow: 1 },
+    { id: 'sb_ele3', name: 'Flame Aura', t: 'buff', buff: { fire: 40, cold: 40 }, bl: 8, dur: 20, mp: 24, cd: 26, req: 42, el: 'fire' },
+    { id: 'sb_ele4', name: 'Inferno Burst', t: 'aoe', m: 5.0, ml: .60, r: 170, mp: 50, cd: 10, req: 45, el: 'fire', dot: 1 },
+  ],
+  necromancer: [
+    { id: 'sb_nec1', name: 'Soul Bolt', t: 'proj', m: 1.95, ml: .23, mp: 15, cd: 1.6, req: 35, el: 'shadow' },
+    { id: 'sb_nec2', name: 'Soul Pillar', t: 'aoe', m: 2.7, ml: .31, r: 145, mp: 28, cd: 5.5, req: 38, el: 'shadow', slow: 1 },
+    { id: 'sb_nec3', name: 'Dark Pact', t: 'buff', buff: { atk: 42, crit: 12 }, bl: 7, dur: 18, mp: 22, cd: 24, req: 42, el: 'shadow' },
+    { id: 'sb_nec4', name: 'Death Nova', t: 'nova', m: 4.6, ml: .54, r: 180, mp: 46, cd: 9.5, req: 45, el: 'shadow', dot: 1 },
+  ],
+  shadow: [
+    { id: 'sb_shd1', name: 'Shadow Rend', t: 'melee', hits: 2, m: 1.75, ml: .22, mp: 13, cd: 1.9, req: 35, el: 'shadow' },
+    { id: 'sb_shd2', name: 'Phantom Fan', t: 'multi', n: 5, m: 1.1, ml: .14, mp: 20, cd: 3.5, req: 38, el: 'shadow' },
+    { id: 'sb_shd3', name: 'Umbral Veil', t: 'buff', buff: { speed: 35, dodge: 20 }, bl: 3, dur: 16, mp: 20, cd: 24, req: 42, el: 'shadow' },
+    { id: 'sb_shd4', name: 'Eclipse Burst', t: 'aoe', m: 4.8, ml: .56, r: 145, mp: 44, cd: 9, req: 45, el: 'shadow' },
+  ],
+  poison: [
+    { id: 'sb_psn1', name: 'Venom Strike', t: 'melee', hits: 2, m: 1.5, ml: .18, mp: 12, cd: 1.8, req: 35, el: 'poison', dot: 1 },
+    { id: 'sb_psn2', name: 'Venom Volley', t: 'multi', n: 5, m: 1.0, ml: .13, mp: 20, cd: 3.5, req: 38, el: 'poison', dot: 1 },
+    { id: 'sb_psn3', name: 'Toxic Coating', t: 'buff', buff: { atk: 32, aspd: 25 }, bl: 5, dur: 20, mp: 20, cd: 24, req: 42, el: 'poison' },
+    { id: 'sb_psn4', name: 'Plague Burst', t: 'aoe', m: 4.5, ml: .52, r: 165, mp: 44, cd: 9, req: 45, el: 'poison', dot: 1 },
+  ],
+  holy: [
+    { id: 'sb_hly1', name: 'Holy Smite', t: 'proj', m: 1.9, ml: .22, mp: 14, cd: 1.6, req: 35, el: 'holy' },
+    { id: 'sb_hly2', name: 'Judgment Pillar', t: 'aoe', m: 2.9, ml: .34, r: 145, mp: 28, cd: 5.5, req: 38, el: 'holy' },
+    { id: 'sb_hly3', name: 'Divine Grace', t: 'heal', m: .42, ml: .05, mp: 30, cd: 12, req: 42, el: 'holy' },
+    { id: 'sb_hly4', name: 'Sanctuary Nova', t: 'nova', m: 4.4, ml: .50, r: 175, mp: 46, cd: 9.5, req: 45, el: 'holy' },
+  ],
+  support: [
+    { id: 'sb_sup1', name: 'Spark Bolt', t: 'proj', m: 1.8, ml: .21, mp: 13, cd: 1.5, req: 35, el: 'bolt', pierce: 2 },
+    { id: 'sb_sup2', name: 'Thunder Pillar', t: 'aoe', m: 2.7, ml: .32, r: 145, mp: 26, cd: 5.5, req: 38, el: 'bolt' },
+    { id: 'sb_sup3', name: 'Wind Blessing', t: 'buff', buff: { aspd: 30, speed: 30 }, bl: 4, dur: 20, mp: 24, cd: 24, req: 42, el: 'bolt' },
+    { id: 'sb_sup4', name: 'Revitalize Pulse', t: 'heal', m: .48, ml: .06, mp: 34, cd: 14, req: 45, el: 'bolt' },
+  ],
+  darkpriest: [
+    { id: 'sb_dkp1', name: 'Crimson Lash', t: 'melee', hits: 2, m: 1.65, ml: .20, mp: 14, cd: 2.0, req: 35, el: 'blood' },
+    { id: 'sb_dkp2', name: 'Abyssal Nova', t: 'nova', m: 2.4, ml: .28, r: 160, mp: 26, cd: 5.5, req: 38, el: 'shadow', slow: 1 },
+    { id: 'sb_dkp3', name: 'Blood Ritual', t: 'heal', m: .38, ml: .05, mp: 26, cd: 11, req: 42, el: 'blood' },
+    { id: 'sb_dkp4', name: 'Cursed Burst', t: 'aoe', m: 4.7, ml: .55, r: 160, mp: 46, cd: 9.5, req: 45, el: 'shadow', dot: 1 },
+  ],
+};

@@ -5,7 +5,7 @@ function snapshot() { if (!G) return null; const p = { ...G.p, buffs: [], cds: {
 function saveGame() { const s = snapshot(); if (!s) return; if (NET.logged) return netSave(s); try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { } }
 function startFrom(save) {
   buildMap(20261204); newGame(save ? save.p.name : 'x', save ? save.p.look : 'novice');
-  if (save) { Object.assign(G.p, save.p); { const q = G.p.quest, i = QUESTS.findIndex(x => !q.done.includes(x.id)); if (i >= 0 && i !== q.idx) { q.idx = i; q.prog = 0; q.ready = 0; } } UID = save.uid || 9999; ST = stats(G.p); G.p.hp = Math.min(G.p.hp, ST.maxHp) || ST.maxHp; refreshShop(); }
+  if (save) { Object.assign(G.p, save.p); if (!Array.isArray(G.p.hotbar)) G.p.hotbar = []; while (G.p.hotbar.length < 12) G.p.hotbar.push(null); { const q = G.p.quest, i = QUESTS.findIndex(x => !q.done.includes(x.id)); if (i >= 0 && i !== q.idx) { q.idx = i; q.prog = 0; q.ready = 0; } } UID = save.uid || 9999; ST = stats(G.p); G.p.hp = Math.min(G.p.hp, ST.maxHp) || ST.maxHp; refreshShop(); }
   ST = stats(G.p); $('#start').hidden = true; G.others.clear(); $('#hud').hidden = false; UI.zoneBanner(ZONES[0]);
   if (!save) { setTimeout(() => talkTo(NPCS[0]), 600); note('คุยกับลุงครามเพื่อรับภารกิจแรก (คลิกที่ตัวเขา)', '#ffd84a'); }
   if (G.p.lv >= CLASS_PICK_LV && G.p.cls === 'novice') UI.chooseClass();
@@ -36,7 +36,7 @@ function bindInput() {
     const hb = MAP.herbs.find(h => h.t <= 0 && Math.hypot(h.x - MOUSE.wx, h.y - MOUSE.wy) < 24); if (hb) { G.pend = { herb: hb }; G.target = null; goTo(hb.x, hb.y); return; }
     G.target = null; G.pend = null; goTo(MOUSE.wx, MOUSE.wy); });
   // ปุ่มลัด: ใช้รหัสปุ่มจริง (e.code) เพื่อให้ใช้ได้แม้คีย์บอร์ดเป็นภาษาไทย
-  const keyOf = e => { const c = e.code || ''; if (/^Key[A-Z]$/.test(c)) return c[3].toLowerCase(); if (/^Digit[0-9]$/.test(c)) return c[5]; if (/^Arrow/.test(c)) return c.toLowerCase(); if (c === 'Space') return ' '; return String(e.key).toLowerCase(); };
+  const keyOf = e => { const c = e.code || ''; if (/^Key[A-Z]$/.test(c)) return c[3].toLowerCase(); if (/^Digit[0-9]$/.test(c)) return c[5]; if (c === 'Minus') return '-'; if (c === 'Equal') return '='; if (/^Arrow/.test(c)) return c.toLowerCase(); if (c === 'Space') return ' '; return String(e.key).toLowerCase(); };
   const isTyping = el => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes(el.type)));
   addEventListener('keydown', e => { const k = keyOf(e), chat = $('#chatin');
     if (document.activeElement === chat) { if (e.key === 'Enter') { sendChat(chat.value); chat.value = ''; chat.blur(); } if (e.key === 'Escape') chat.blur(); return; }
@@ -45,7 +45,7 @@ function bindInput() {
     if (!G || !$('#start').hidden) return;
     if (e.key === 'Enter') { for (const kk in KEYS) KEYS[kk] = false; chat.focus(); e.preventDefault(); return; }
     KEYS[k] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-    if (k >= '1' && k <= '6') { const id = G.p.hotbar[+k - 1]; if (id) castAtCursor(id); }
+    const hkIdx = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='].indexOf(k); if (hkIdx >= 0) { const id = G.p.hotbar[hkIdx]; if (id) castAtCursor(id); }
     const P = { l: ['rank', 'ออนไลน์และอันดับ'], i: ['inv', 'กระเป๋าและอุปกรณ์'], c: ['char', 'ตัวละคร'], k: ['skills', 'สกิล'], j: ['quest', 'ภารกิจ'], p: ['auto', 'ออโต้เพลย์'], h: ['help', 'วิธีเล่น'] };
     if (P[k]) UI.toggle(...P[k]);
     if (k === 'q') useBelt(0); if (k === 'e') useBelt(1); if (k === 'r') useBelt(2); if (k === 'f') interactNear();

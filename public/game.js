@@ -8,7 +8,7 @@ const fmt = n => Math.floor(n).toLocaleString('en-US');
 function newPlayer(name, look) {
   const t = ZONES[0];
   return { name, look, cls: 'novice', lv: 1, xp: 0, x: 20 * TILE, y: 55 * TILE, dir: 1, str: 6, dex: 5, agi: 5, int: 5, vit: 6, statPts: 0, skillPts: 1,
-    skills: { n1: 1 }, rand: [], hotbar: ['n1', null, null, null, null, null], equip: {}, inv: [], gold: 100, shards: 0, diamond: 0, bagSize: 48,
+    skills: { n1: 1 }, rand: [], hotbar: ['n1', null, null, null, null, null, null, null, null, null, null, null], equip: {}, inv: [], gold: 100, shards: 0, diamond: 0, bagSize: 48,
     quest: { idx: 0, prog: 0, done: [] }, kills: {}, buffs: [], cds: {}, hp: 1, mp: 1, auto: { on: false, mode: 'quest', potHp: 35, potMp: 20, range: 0, anchor: null, autoStat: false }, potSlot: ['hp1', 'mp1'] };
 }
 function newGame(name, look) {
@@ -225,7 +225,7 @@ function grantRandomSkill() {
   const p = G.p, sk = randomSkill(p.lv); p.rand.push(sk); p.skills[sk.id] = 1; const i = p.hotbar.indexOf(null); if (i >= 0) p.hotbar[i] = sk.id;
   note('สุ่มได้สกิลใหม่: ' + sk.name, '#ff9a3a'); UI.toast('สกิลลับปลดล็อก: ' + sk.name);
 }
-function allSkills(p) { return [...CLASSES.novice.skills, ...(p.cls !== 'novice' ? CLASSES[p.cls].skills : []), ...p.rand]; }
+function allSkills(p) { return [...CLASSES.novice.skills, ...(p.cls !== 'novice' ? CLASSES[p.cls].skills : []), ...(p.sub && typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[p.sub] ? SUB_SKILLS[p.sub] : []), ...p.rand]; }
 function getSkill(id) { return allSkills(G.p).find(s => s.id === id); }
 
 // ---------- ร่ายสกิล ----------

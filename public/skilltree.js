@@ -11,21 +11,22 @@ const SKILL_TREE = {
   a1: { r: 0, c: 0 }, a2: { r: 1, c: -1, pre: [['a1', 1]] }, a4: { r: 1, c: 0, pre: [['a1', 2]] }, a3: { r: 1, c: 1, pre: [['a1', 1]] },
   a5: { r: 2, c: -1, pre: [['a2', 3]] }, a7: { r: 2, c: 0, pre: [['a4', 1]] }, a6: { r: 2, c: 1, pre: [['a3', 3]] }, a8: { r: 3, c: 0, pre: [['a5', 5], ['a6', 5]] },
 };
-const ST_PATHS = ['novice', 'knight', 'ranger', 'mage', 'acolyte', 'rand'];
-const ST_GLOW = { novice: '#e0a060', mage: '#a070ff', ranger: '#5fd06a', knight: '#ff3a48', acolyte: '#f0cf78', rand: '#ff9a3a' };
+const ST_PATHS = ['novice', 'knight', 'ranger', 'mage', 'acolyte', 'sub', 'rand'];
+const ST_GLOW = { novice: '#e0a060', mage: '#a070ff', ranger: '#5fd06a', knight: '#ff3a48', acolyte: '#f0cf78', sub: '#d870ff', rand: '#ff9a3a' };
 const ST_W = 652, ST_H = 500, ST_DX = 185, ST_CX = 300, ST_Y0 = 58, ST_DY = 128; // ขนาดพื้นที่ต้นไม้
 const EL_TH = { phys: 'กายภาพ', fire: 'ไฟ', cold: 'น้ำแข็ง', bolt: 'สายฟ้า', arcane: 'อาร์เคน', holy: 'ศักดิ์สิทธิ์', shadow: 'เงา', poison: 'พิษ', wind: 'ลม', blood: 'โลหิต' };
 const TYPE_TH = { melee: 'ประชิด', proj: 'กระสุน', multi: 'ยิงหลายทิศ', aoe: 'วงกว้าง', nova: 'ระเบิดรอบตัว', buff: 'บัฟ', heal: 'ฟื้นฟู', dash: 'พุ่ง' };
 
-function stFind(id) { for (const c in CLASSES) { const s = CLASSES[c].skills.find(x => x.id === id); if (s) return s; } return G.p.rand.find(x => x.id === id); }
-function stPathOf(sk) { if (sk.random) return 'rand'; for (const c in CLASSES) if (CLASSES[c].skills.includes(sk)) return c; return 'rand'; }
-function stPathSkills(path) { return path === 'rand' ? G.p.rand : CLASSES[path].skills; }
+function stFind(id) { for (const c in CLASSES) { const s = CLASSES[c].skills.find(x => x.id === id); if (s) return s; } if (typeof SUB_SKILLS !== 'undefined') for (const sc in SUB_SKILLS) { const s = SUB_SKILLS[sc].find(x => x.id === id); if (s) return s; } return G.p.rand.find(x => x.id === id); }
+function stPathOf(sk) { if (sk.random) return 'rand'; for (const c in CLASSES) if (CLASSES[c].skills.includes(sk)) return c; if (typeof SUB_SKILLS !== 'undefined') for (const sc in SUB_SKILLS) if (SUB_SKILLS[sc].includes(sk)) return 'sub'; return 'rand'; }
+function stPathSkills(path) { if (path === 'rand') return G.p.rand; if (path === 'sub') return (G.p.sub && typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[G.p.sub]) ? SUB_SKILLS[G.p.sub] : []; return CLASSES[path].skills; }
 function stPos(sk, i) { const T = SKILL_TREE[sk.id]; if (T) return { x: ST_CX + T.c * ST_DX, y: ST_Y0 + T.r * ST_DY };
+  if (stPathOf(sk) === 'sub') { const subCoords = [{ r: .2, c: 0 }, { r: 1.2, c: -1 }, { r: 1.2, c: 1 }, { r: 2.3, c: 0 }]; const sc = subCoords[i] || { r: 2.3, c: 0 }; return { x: ST_CX + sc.c * ST_DX, y: ST_Y0 + sc.r * ST_DY }; }
   return { x: ST_CX + ((i % 3) - 1) * ST_DX, y: ST_Y0 + 40 + Math.floor(i / 3) * ST_DY }; } // สกิลสุ่มไม่มีเงื่อนไขต่อกัน
 // สถานะสกิล: เลเวล, เงื่อนไขที่ขาด (ยาว/สั้น), เรียน/อัปได้ไหม
 function stInfo(sk) {
   const p = G.p, lv = p.skills[sk.id] || 0, path = stPathOf(sk), miss = [], short = [], ok = []; let I_cls = '';
-  if (path !== 'rand' && path !== 'novice' && path !== p.cls) { const nm = CLASSES[path].name;
+  if (path !== 'rand' && path !== 'novice' && path !== 'sub' && path !== p.cls) { const nm = CLASSES[path].name;
     miss.push(p.cls === 'novice' ? `เปลี่ยนอาชีพเป็น${nm} (ได้ที่ Lv ${CLASS_PICK_LV})` : `เป็นสกิลของอาชีพ${nm} เท่านั้น`); I_cls = 'อาชีพ' + nm; }
   (p.lv >= sk.req ? ok : (short.push('Lv ' + sk.req), miss)).push(`เลเวลตัวละคร ${sk.req}` + (p.lv < sk.req ? ` (ตอนนี้ ${p.lv})` : ''));
   for (const [id, n] of (SKILL_TREE[sk.id] || {}).pre || []) { const have = p.skills[id] || 0, s2 = stFind(id);
@@ -52,9 +53,11 @@ PANELS.skills = function () {
     <div class="st-sh"><small>เศษวิญญาณ</small><b class="soul">${p.shards}</b></div></div>`;
   // ด้านซ้าย: สายอาชีพ
   h += `<div class="st-left"><h3>สายอาชีพ</h3>` + ST_PATHS.map(c => {
-    const nm = c === 'rand' ? 'สกิลสุ่ม' : CLASSES[c].name, col = c === 'rand' ? '#ff9a3a' : CLASSES[c].color;
-    const sub = c === 'rand' ? (p.rand.length ? p.rand.length + ' สกิล' : 'ยังไม่มี') : c === 'novice' ? 'สายพื้นฐาน' : c === p.cls ? 'อาชีพของคุณ' : p.cls === 'novice' ? 'เลือกได้ที่ Lv ' + CLASS_PICK_LV : 'ดูได้อย่างเดียว';
-    const mine = c === 'novice' || c === 'rand' || c === p.cls;
+    const subInfo = p.sub && CLASS_UI.SUB[p.sub];
+    const nm = c === 'rand' ? 'สกิลสุ่ม' : c === 'sub' ? (subInfo ? subInfo.en : 'สกิลสายย่อย') : CLASSES[c].name;
+    const col = c === 'rand' ? '#ff9a3a' : c === 'sub' ? '#d870ff' : CLASSES[c].color;
+    const sub = c === 'rand' ? (p.rand.length ? p.rand.length + ' สกิล' : 'ยังไม่มี') : c === 'sub' ? (subInfo ? subInfo.th : 'เลือกได้ที่ Lv ' + SUB_PICK_LV) : c === 'novice' ? 'สายพื้นฐาน' : c === p.cls ? 'อาชีพของคุณ' : p.cls === 'novice' ? 'เลือกได้ที่ Lv ' + CLASS_PICK_LV : 'ดูได้อย่างเดียว';
+    const mine = c === 'novice' || c === 'rand' || c === p.cls || (c === 'sub' && !!p.sub);
     return `<button class="st-path ${c === path ? 'on' : ''} ${mine ? '' : 'other'}" data-act="stPath" data-p="${c}" style="--cc:${col}"><span class="dot"></span><span><b>${nm}</b><small>${sub}</small></span><em>${stPathPts(c)}</em></button>`; }).join('') +
     `<div class="st-legend"><span><i class="lg learned"></i>ปลดล็อกแล้ว</span><span><i class="lg avail"></i>เรียนได้ตอนนี้</span><span><i class="lg locked"></i>ยังล็อก</span><span><i class="lg line"></i>เส้น = เงื่อนไข</span></div></div>`;
   // ตรงกลาง: ต้นไม้
@@ -71,8 +74,8 @@ PANELS.skills = function () {
     nodes += `<div class="stn ${st} ${s.id === UI.stSel ? 'sel' : ''}" data-act="stSel" data-id="${s.id}" style="left:${q.x}px;top:${q.y}px;--ec:${EL_COLOR[s.el] || glow}" title="${esc(s.name)}">
       <canvas width="44" height="44" data-sicon="${s.id}"></canvas>${st === 'locked' ? '<span class="lock">🔒</span>' : ''}<span class="lvb">${I.lv}/${SKILL_MAX}</span>
       <span class="nm">${esc(s.name)}${st === 'locked' && I.short.length ? `<small>ขาด ${esc(I.short.join(' · '))}</small>` : ''}</span></div>`; });
-  const empty = !list.length ? `<div class="st-empty">ยังไม่มีสกิลสุ่ม<br><small>ได้รับเมื่อเปลี่ยนอาชีพ และเมื่อถึงเลเวล 25 กับ 40</small></div>` : '';
-  h += `<div class="st-center"><div class="st-title">${path === 'rand' ? 'สกิลสุ่ม' : CLASSES[path].name}<small>${path === 'rand' ? 'สกิลที่ได้รับแบบสุ่ม ไม่มีเงื่อนไขต่อกัน' : 'อัปสกิลก่อนหน้าให้ถึงเลเวลที่เขียนบนเส้นเพื่อปลดล็อก'}</small></div>${svg}${nodes}${empty}</div>`;
+  const empty = !list.length ? (path === 'sub' ? `<div class="st-empty">ยังไม่ได้เลือกสายย่อย<br><small>เลือกสายย่อยได้ที่เลเวล ${SUB_PICK_LV} เพื่อปลดล็อกสกิลเฉพาะสายย่อย 4 สกิล</small></div>` : `<div class="st-empty">ยังไม่มีสกิลสุ่ม<br><small>ได้รับเมื่อเปลี่ยนอาชีพ และเมื่อถึงเลเวล 25 กับ 40</small></div>`) : '';
+  h += `<div class="st-center"><div class="st-title">${path === 'rand' ? 'สกิลสุ่ม' : path === 'sub' ? (p.sub && CLASS_UI.SUB[p.sub] ? CLASS_UI.SUB[p.sub].en + ' · ' + CLASS_UI.SUB[p.sub].th : 'สกิลสายย่อย') : CLASSES[path].name}<small>${path === 'rand' ? 'สกิลที่ได้รับแบบสุ่ม ไม่มีเงื่อนไขต่อกัน' : path === 'sub' ? 'สกิลเฉพาะสายย่อย 4 สกิล (ปลดล็อกตามเลเวล 35 / 38 / 42 / 45)' : 'อัปสกิลก่อนหน้าให้ถึงเลเวลที่เขียนบนเส้นเพื่อปลดล็อก'}</small></div>${svg}${nodes}${empty}</div>`;
   // ด้านขวา: รายละเอียด
   h += `<div class="st-right">`;
   if (sel) { const cb = castBase(sel), nx = Math.min(SKILL_MAX, si.lv + 1);
@@ -82,7 +85,7 @@ PANELS.skills = function () {
       <div class="st-eff"><div><small>${si.lv ? 'ตอนนี้ (Lv ' + si.lv + ')' : 'เมื่อเรียน (Lv 1)'}</small>${skillDesc(sel, Math.max(1, si.lv))}</div>
       ${si.lv && !si.max ? `<div class="nx"><small>เลเวลถัดไป (Lv ${nx})</small>${skillDesc(sel, nx)}</div>` : ''}</div>
       <div class="st-req"><small>เงื่อนไขปลดล็อก</small>${si.ok.map(t => `<div class="ok">✓ ${esc(t)}</div>`).join('')}${si.miss.map(t => `<div class="bad">✗ ${esc(t)}</div>`).join('')}</div>
-      ${si.lv ? `<div class="st-hot"><small>ใส่ฮอตบาร์</small><span class="hk">${[0, 1, 2, 3, 4, 5].map(i => `<button class="tiny ${p.hotbar[i] === sel.id ? 'on' : ''}" data-act="bind" data-id="${sel.id}" data-i="${i}">${i + 1}</button>`).join('')}</span></div>` : ''}`; }
+      ${si.lv ? `<div class="st-hot"><small>ใส่ฮอตบาร์</small><span class="hk">${['1','2','3','4','5','6','7','8','9','0','-','='].map((lbl, i) => `<button class="tiny ${p.hotbar[i] === sel.id ? 'on' : ''}" data-act="bind" data-id="${sel.id}" data-i="${i}">${lbl}</button>`).join('')}</span></div>` : ''}`; }
   else h += `<p class="mut">เลือกสกิลจากต้นไม้เพื่อดูรายละเอียด</p>`;
   h += `</div>`;
   // ด้านล่าง: ปุ่ม
@@ -114,7 +117,7 @@ $('#pbody').addEventListener('click', e => {
     if (!UI.stConfirm) { UI.stConfirm = true; return; } UI.stConfirm = false;
     if (p.shards < 20) { UI.toast('เศษวิญญาณไม่พอ (ต้องใช้ 20)'); return; }
     // สกิลฟรี (โจมตีคู่ และสกิลแรกของอาชีพ) กับสกิลสุ่มจะคงไว้ที่ Lv 1 และไม่คืนแต้ม
-    const keep = ['n1', ...(p.cls !== 'novice' ? [CLASSES[p.cls].skills[0].id] : []), ...p.rand.map(r => r.id)];
+    const keep = ['n1', ...(p.cls !== 'novice' ? [CLASSES[p.cls].skills[0].id] : []), ...(p.sub && typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[p.sub] ? [SUB_SKILLS[p.sub][0].id] : []), ...p.rand.map(r => r.id)];
     let t = 0; for (const k in p.skills) t += p.skills[k]; for (const k of keep) t -= Math.min(1, p.skills[k] || 0);
     if (t <= 0) { UI.toast('ยังไม่มีแต้มที่ใช้ไป'); return; }
     p.shards -= 20; const ns = {}; for (const k of keep) if (p.skills[k]) ns[k] = 1; p.skills = ns; p.skillPts += t;
@@ -147,7 +150,7 @@ function stDummy(c, x, y, hurt) {
   if (hurt) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .22; c.drawImage(im, col * 46, row * 42, 46, 42, x - 46, y - 74, 92, 84); } c.restore();
 }
 function stDrawPreview(c, sk, t, W, H) {
-  const P = 2.6, u = t % P, R = .45, e = u - R, el = sk.el, path = stPathOf(sk), look = path === 'rand' || path === 'novice' ? G.p.look : path;
+  const P = 2.6, u = t % P, R = .45, e = u - R, el = sk.el, path = stPathOf(sk), look = path === 'rand' || path === 'novice' || path === 'sub' ? G.p.look : path;
   c.imageSmoothingEnabled = false; c.clearRect(0, 0, W, H);
   const bg = c.createRadialGradient(W / 2, H * .7, 10, W / 2, H * .6, W * .7); bg.addColorStop(0, '#2a2018'); bg.addColorStop(1, '#070605'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
   c.strokeStyle = 'rgba(120,100,80,.12)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(W / 2, H - 22, 40 + i * 34, 8 + i * 5, 0, 0, 7); c.stroke(); }
