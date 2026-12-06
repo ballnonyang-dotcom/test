@@ -14,7 +14,7 @@ const ACC_DIR = path.join(DATA, 'accounts');
 fs.mkdirSync(ACC_DIR, { recursive: true });
 
 // ---------- ไฟล์คงที่ ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
@@ -122,10 +122,10 @@ function handle(c, m) {
     case 'st': { // สถานะตัวละคร ~8 ครั้ง/วินาที
       const s = c.st; s.x = num(m.x, 0, 6000); s.y = num(m.y, 0, 4000); s.d = m.d < 0 ? -1 : 1; s.a = str(m.a, 8) || 'idle'; s.k = m.k == null ? null : num(m.k, 0, 1);
       s.lv = num(m.lv, 1, 50, 1) | 0; s.look = str(m.look, 12); s.cls = str(m.cls, 12); s.hp = num(m.hp, 0, 100) | 0; c.dirty = true; break; }
-    case 'fx': // เอฟเฟกต์สกิลให้ผู้เล่นอื่นเห็น
-      broadcast({ t: 'fx', id: c.id, k: str(m.k, 8), el: str(m.el, 8), x: num(m.x, 0, 6000), y: num(m.y, 0, 4000), s: num(m.s, .2, 3, 1), rot: num(m.rot, -7, 7), flip: m.flip ? 1 : 0 }, c); break;
+    case 'fx': // เอฟเฟกต์สกิลให้ผู้เล่นอื่นเห็น (รองรับ pixelfx id)
+      broadcast({ t: 'fx', id: c.id, k: str(m.k, 40), fx: str(m.fx, 40), dur: num(m.dur, 0, 6, 0), el: str(m.el, 8), x: num(m.x, 0, 6000), y: num(m.y, 0, 4000), s: num(m.s, .2, 3, 1), rot: num(m.rot, -7, 7), flip: m.flip ? 1 : 0 }, c); break;
     case 'pj':
-      broadcast({ t: 'pj', id: c.id, x: num(m.x, 0, 6000), y: num(m.y, 0, 4000), vx: num(m.vx, -2000, 2000), vy: num(m.vy, -2000, 2000), el: str(m.el, 8), r: num(m.r, 2, 30, 8), life: num(m.life, .1, 3, 1) }, c); break;
+      broadcast({ t: 'pj', id: c.id, x: num(m.x, 0, 6000), y: num(m.y, 0, 4000), vx: num(m.vx, -2000, 2000), vy: num(m.vy, -2000, 2000), el: str(m.el, 8), r: num(m.r, 2, 30, 8), life: num(m.life, .1, 3, 1), fx: str(m.fx, 40) }, c); break;
     case 'chat': {
       const now = Date.now(); if (now - c.chatT < 600) return send(c, { t: 'chat', sys: 1, text: 'พิมพ์เร็วเกินไป', color: '#ff8a8a' }); c.chatT = now;
       const text = str(m.text, 140).trim(); if (!text) return;
