@@ -20,6 +20,7 @@ function initSprites() {
   for (const t of ['slime', 'goblin', 'boar', 'skeleton', 'spider', 'moss_golem', 'ember_slime', 'moonfang_wolf', 'mire_oracle', 'scrap_beetle', 'abyss_ray']) { SPR.mon['mon_' + t] = img('gfx/mon_' + t + '.png'); SPR.mon['boss_' + t] = img('gfx/boss_' + t + '.png'); }
   for (const b in BEAST) SPR.beast[b] = img('gfx/beast_' + b + '.png');
   SPR.icons = img('gfx/icons.png');
+  SPR.worldMap = img('gfx/world_map.jpg');
   SPR.items = img('gfx/items.png'); SPR.items.onload = () => { if (typeof paintIcons === 'function' && typeof G !== 'undefined' && G) paintIcons(); }; // ไอคอนไอเทมชุดใหม่
   fetch('fx/fx.json').then(r => r.json()).then(j => { SPR.fxm = j.fx; }).catch(() => {});
 }
@@ -140,7 +141,7 @@ function drawProjSheet(b) {
 // ไอคอนสกิลจาก Godot
 function drawSkillIconSheet(c, sk, x, y, s) {
   if (!ready(SPR.icons)) return false; const r = ICON_SHAPES.indexOf(sk.t), col = ICON_ELS.indexOf(sk.el);
-  if (r < 0 || col < 0) return false; c.imageSmoothingEnabled = false; c.drawImage(SPR.icons, col * 48, r * 48, 48, 48, x, y, s, s); return true;
+  if (r < 0 || col < 0) return false; const iw = SPR.icons.naturalWidth / 10, ih = SPR.icons.naturalHeight / 8; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(SPR.icons, col * iw, r * ih, iw, ih, x, y, s, s); return true;
 }
 // ประตูมิติ
 function drawPortal(pt) {

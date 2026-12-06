@@ -187,7 +187,7 @@ function drawMinimap() {
   const ox = vw >= MW ? -(vw - MW) / 2 : clamp(p.x / TILE - vw / 2, 0, MW - vw), oy = vh >= MH ? -(vh - MH) / 2 : clamp(p.y / TILE - vh / 2, 0, MH - vh);
   const P2 = (wx, wy) => [mx + (wx / TILE - ox) * sc, my + (wy / TILE - oy) * sc];
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, S, S); ctx.clip(); ctx.fillStyle = '#05040a'; ctx.fillRect(mx, my, S, S); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(base, mx - ox * sc, my - oy * sc, MW * sc, MH * sc);
+  if (SPR.worldMap && ready(SPR.worldMap)) { ctx.imageSmoothingEnabled = true; ctx.drawImage(SPR.worldMap, mx - ox * sc, my - oy * sc, MW * sc, MH * sc); ctx.imageSmoothingEnabled = false; } else { ctx.drawImage(base, mx - ox * sc, my - oy * sc, MW * sc, MH * sc); }
   const q = curQuest(); if (q) { const Z = ZONES[q.zone], [a, b] = P2(Z.x * TILE, Z.y * TILE); ctx.strokeStyle = '#ffd84a'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.strokeRect(a, b, Z.w * sc, Z.h * sc); ctx.setLineDash([]);
     const [qx, qy] = P2((Z.x + Z.w / 2) * TILE, (Z.y + Z.h / 2) * TILE); ctx.fillStyle = '#ffd84a'; ctx.font = 'bold 13px Pridi'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('!', qx, qy + 5); ctx.fillText('!', qx, qy + 5); }
   for (const pt of PORTALS) { const [a, b] = P2(pt.x * TILE, pt.y * TILE); ctx.fillStyle = pt.color || '#9a5cff'; ctx.beginPath(); ctx.moveTo(a, b - 4); ctx.lineTo(a + 3, b); ctx.lineTo(a, b + 4); ctx.lineTo(a - 3, b); ctx.fill(); }
