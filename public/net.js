@@ -30,10 +30,15 @@ function offlineNow() { NET.status = 'ออฟไลน์ · เล่นค�
 function loginMsg(t, bad) { const el = $('#loginMsg'); if (el) { el.textContent = t || ''; el.style.color = bad ? '#ff8a8a' : '#9a8466'; } }
 function netLogin() {
   const name = ($('#pname').value || '').trim(), pass = $('#ppass').value || '';
-  if (!NET.online) return loginMsg('ยังเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ · เลือก "เล่นออฟไลน์" ได้', true);
+  const srv = window.SELECTED_SERVER || 'Nava';
+  if (!NET.online) return loginMsg('ยังเชื่อมต่อเซิร์ฟเวอร์ ' + srv + ' ไม่ได้ · เลือก "เล่นออฟไลน์" ได้', true);
   if (name.length < 2) return loginMsg('ใส่ชื่อตัวละคร 2–16 ตัวอักษร', true);
-  if (pass.length < 4) return loginMsg('ตั้งรหัสผ่านอย่างน้อย 4 ตัว (ชื่อใหม่ = สมัครอัตโนมัติ)', true);
-  NET.pending = 'login'; loginMsg('กำลังเข้าสู่ระบบ…'); nsend({ t: 'login', name, pass });
+  if (pass.length < 4) return loginMsg('ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร', true);
+  if (window.AUTH_MODE === 'new' && $('#ppass2')) {
+    const pass2 = $('#ppass2').value || '';
+    if (pass !== pass2) return loginMsg('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน', true);
+  }
+  NET.pending = 'login'; loginMsg('กำลังเข้าสู่เซิร์ฟเวอร์ ' + srv + '…'); nsend({ t: 'login', name, pass });
 }
 
 function onNet(m) {
@@ -89,7 +94,14 @@ function netKill(xp, m) { if (NET.logged && NET.party.length) nsend({ t: 'kill',
 function netFx(kind, el, x, y, o) { if (NET.logged) nsend({ t: 'fx', k: kind, el, x: Math.round(x), y: Math.round(y), s: o.s || 1, rot: o.rot || 0, flip: o.flip ? 1 : 0 }); }
 function netProj(b) { if (NET.logged) nsend({ t: 'pj', x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), el: b.el, r: b.r, life: b.life }); }
 
-function setNet() { const el = document.getElementById('netst'); if (el) { el.textContent = NET.status; el.dataset.on = NET.status === 'ออนไลน์' ? '1' : '0'; } }
+function setNet() {
+  const srv = window.SELECTED_SERVER || 'Nava';
+  const el = document.getElementById('netst');
+  if (el) { el.textContent = srv + ' · ' + NET.status; el.dataset.on = NET.status === 'ออนไลน์' ? '1' : '0'; }
+  const ss = document.getElementById('srvStatus'), sd = document.getElementById('srvDot');
+  if (ss) ss.textContent = NET.online ? 'ออนไลน์ · ปกติ' : 'กำลังเชื่อมต่อ…';
+  if (sd) { sd.style.background = NET.online ? '#5aff7a' : '#ffaa3a'; sd.style.boxShadow = NET.online ? '0 0 8px #5aff7a' : '0 0 8px #ffaa3a'; }
+}
 function netTick(dt) {
   for (const [, o] of G.others) { o.x += (o.tx - o.x) * Math.min(1, dt * 10); o.y += (o.ty - o.y) * Math.min(1, dt * 10); o.party = NET.party.some(x => G.others.get(x.id) === o); }
   if (!NET.logged || !NET.online) return; NET.stT -= dt; if (NET.stT > 0) return; NET.stT = .12;

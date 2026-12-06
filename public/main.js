@@ -104,12 +104,33 @@ function rosterUpsert(name, token, p, quiet) {
   saveRoster(r);
 }
 function rosterClearToken(name) { const r = loadRoster(), e = r.find(x => x.name.toLowerCase() === String(name).toLowerCase()); if (e) { e.token = null; saveRoster(r); } }
-function showView(v) { $('#selView').hidden = v !== 'sel'; $('#createView').hidden = v !== 'create'; }
+window.SELECTED_SERVER = 'Nava';
+window.AUTH_MODE = 'new';
+function syncPortalTabs(active) {
+  const tReg = $('#tabReg'), tLog = $('#tabLogin'), tRos = $('#tabRoster');
+  if (tReg) tReg.classList.toggle('on', active === 'new');
+  if (tLog) tLog.classList.toggle('on', active === 'login');
+  if (tRos) tRos.classList.toggle('on', active === 'sel');
+}
+function showView(v) {
+  $('#selView').hidden = v !== 'sel';
+  $('#createView').hidden = v !== 'create';
+  if (v === 'sel') syncPortalTabs('sel');
+}
 function openCreate(mode, name) {
-  showView('create'); loginMsg('');
-  $('#cvTitle').textContent = mode === 'new' ? 'สร้างตัวละครใหม่' : (name ? 'ใส่รหัสผ่านของ ' + name : 'เข้าสู่ระบบด้วยชื่อเดิม');
-  $('#login').textContent = mode === 'new' ? 'สร้างตัวละคร & เข้าเกม' : 'เข้าสู่เกม';
-  $('#pname').value = name || ''; $('#ppass').value = ''; setTimeout(() => (name ? $('#ppass') : $('#pname')).focus(), 30);
+  window.AUTH_MODE = mode;
+  showView('create'); syncPortalTabs(mode === 'new' ? 'new' : 'login'); loginMsg('');
+  const srv = window.SELECTED_SERVER || 'Nava';
+  const p2 = $('#pass2Wrap'); if (p2) p2.hidden = mode !== 'new';
+  $('#cvTitle').textContent = mode === 'new' ? 'สมัครสมาชิกใหม่ · เซิร์ฟเวอร์ ' + srv : (name ? 'ใส่รหัสผ่านของ ' + name : 'เข้าสู่ระบบ · เซิร์ฟเวอร์ ' + srv);
+  $('#login').textContent = mode === 'new' ? 'สมัครสมาชิก & เข้าเซิร์ฟเวอร์ ' + srv : 'เข้าสู่เกม (เซิร์ฟเวอร์ ' + srv + ')';
+  const hint = $('#cvHint');
+  if (hint) hint.innerHTML = mode === 'new'
+    ? 'สมัครสมาชิกเสร็จแล้วจะเข้าสู่เซิร์ฟเวอร์ <b>' + srv + '</b> และบันทึกข้อมูลอัตโนมัติ'
+    : 'กรอกชื่อตัวละครและรหัสผ่านเดิมเพื่อเข้าเล่นต่อบนเซิร์ฟเวอร์ <b>' + srv + '</b>';
+  $('#pname').value = name || ''; $('#ppass').value = '';
+  if ($('#ppass2')) $('#ppass2').value = '';
+  setTimeout(() => (name ? $('#ppass') : $('#pname')).focus(), 30);
 }
 function enterChar(e) {
   if (!e.token) return openCreate('login', e.name);
@@ -138,9 +159,21 @@ function renderRoster() {
 function boot() {
   initRender(); initSprites(); bindInput(); fit(); addEventListener('resize', fit); renderRoster();
   // ออนไลน์: ล็อกอิน (ชื่อใหม่ = สมัครอัตโนมัติ) · ออฟไลน์: เซฟในเบราว์เซอร์
-  $('#login').onclick = netLogin; $('#ppass').addEventListener('keydown', e => { if (e.key === 'Enter') netLogin(); });
+  $('#login').onclick = netLogin;
+  $('#ppass').addEventListener('keydown', e => { if (e.key === 'Enter') { if (window.AUTH_MODE === 'new' && $('#ppass2')) $('#ppass2').focus(); else netLogin(); } });
+  if ($('#ppass2')) $('#ppass2').addEventListener('keydown', e => { if (e.key === 'Enter') netLogin(); });
   $('#pname').addEventListener('keydown', e => { if (e.key === 'Enter') $('#ppass').focus(); });
   $('#toLogin').onclick = () => openCreate('login'); $('#back').onclick = () => { showView('sel'); loginMsg(''); };
+  if ($('#tabReg')) $('#tabReg').onclick = () => openCreate('new');
+  if ($('#tabLogin')) $('#tabLogin').onclick = () => openCreate('login');
+  if ($('#tabRoster')) $('#tabRoster').onclick = () => { showView('sel'); loginMsg(''); renderRoster(); };
+  if ($('#srvNava')) $('#srvNava').onclick = () => {
+    window.SELECTED_SERVER = 'Nava';
+    $('#srvNava').classList.add('on');
+    if ($('#selSrvText')) $('#selSrvText').textContent = 'Nava';
+  };
+  // ถ้ามีตัวละครที่เคยเล่นในเครื่อง ให้เปิดแท็บเลือกตัวละครได้ทันที หรือเริ่มที่สมัครสมาชิกถ้ายังไม่มี
+  if (loadRoster().length > 0) { showView('sel'); } else { openCreate('new'); }
   $('#switchChar').onclick = () => { saveGame(); UI.toast('บันทึกแล้ว · กำลังกลับไปหน้าเลือกตัวละคร…'); setTimeout(() => location.reload(), 600); };
   $('#offline').onclick = () => { const sv = loadSave(); if (sv && confirm('พบเซฟออฟไลน์ของ ' + sv.p.name + ' Lv ' + sv.p.lv + ' · เล่นต่อจากเซฟนี้?')) return startFrom(sv); const n = (prompt('ตั้งชื่อตัวละคร (โหมดออฟไลน์)', 'ผู้เดินทาง') || 'ผู้เดินทาง').trim().slice(0, 16) || 'ผู้เดินทาง'; startFrom(null); G.p.name = n; };
   addEventListener('beforeunload', saveGame); addEventListener('pagehide', saveGame);
