@@ -5,8 +5,8 @@ function snapshot() { if (!G) return null; const p = { ...G.p, buffs: [], cds: {
 function saveGame() { const s = snapshot(); if (!s) return; if (NET.logged) return netSave(s); try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { } }
 function startFrom(save) {
   buildMap(20261204); newGame(save ? save.p.name : 'x', save ? save.p.look : 'novice');
-  if (save) { Object.assign(G.p, save.p); if (!Array.isArray(G.p.hotbar)) G.p.hotbar = []; while (G.p.hotbar.length < 12) G.p.hotbar.push(null); { const q = G.p.quest, i = QUESTS.findIndex(x => !q.done.includes(x.id)); if (i >= 0 && i !== q.idx) { q.idx = i; q.prog = 0; q.ready = 0; } } if (save.p.jlv == null) { const P = G.p, lv = P.lv; P.jlv = Math.min(MAX_JLV, lv); P.jxp = lv >= MAX_JLV ? 0 : Math.floor((P.xp || 0) / xpNeed(lv) * jxpNeed(P.jlv)); } UID = save.uid || 9999; ST = stats(G.p); G.p.hp = Math.min(G.p.hp, ST.maxHp) || ST.maxHp; refreshShop(); }
-  ST = stats(G.p); $('#start').hidden = true; G.others.clear(); $('#hud').hidden = false; UI.zoneBanner(ZONES[0]);
+  if (save) { Object.assign(G.p, save.p); if (blocked(G.p.x, G.p.y)) { G.p.x = TOWN_SPAWN.tx * TILE; G.p.y = TOWN_SPAWN.ty * TILE; } if (!Array.isArray(G.p.hotbar)) G.p.hotbar = []; while (G.p.hotbar.length < 12) G.p.hotbar.push(null); { const q = G.p.quest, i = QUESTS.findIndex(x => !q.done.includes(x.id)); if (i >= 0 && i !== q.idx) { q.idx = i; q.prog = 0; q.ready = 0; } } if (save.p.jlv == null) { const P = G.p, lv = P.lv; P.jlv = Math.min(MAX_JLV, lv); P.jxp = lv >= MAX_JLV ? 0 : Math.floor((P.xp || 0) / xpNeed(lv) * jxpNeed(P.jlv)); } UID = save.uid || 9999; ST = stats(G.p); G.p.hp = Math.min(G.p.hp, ST.maxHp) || ST.maxHp; refreshShop(); }
+  ST = stats(G.p); $('#start').hidden = true; G.others.clear(); $('#hud').hidden = false; UI.zoneBanner(zoneAt((G.p.x / TILE) | 0, (G.p.y / TILE) | 0) || ZONES[0]);
   if (!save) { setTimeout(() => talkTo(NPCS[0]), 600); note('คุยกับลุงครามเพื่อรับภารกิจแรก (คลิกที่ตัวเขา)', '#ffd84a'); }
   if (G.p.jlv >= CLASS_PICK_LV && G.p.cls === 'novice') UI.chooseClass();
   else if (G.p.jlv >= SUB_PICK_LV && G.p.cls !== 'novice' && !G.p.sub) UI.chooseSub();

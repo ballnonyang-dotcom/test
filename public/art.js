@@ -123,35 +123,189 @@ const GROUND = {
 let MAP = null; // {ground[], water[], deco[], torches[], herbs[]}
 function zoneAt(tx, ty) { for (const z of ZONES) if (tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h) return z; return null; }
 function buildMap(seed) {
-  const R = mulberry(seed), g = new Array(MW * MH), wat = new Uint8Array(MW * MH), deco = [], torches = [], herbs = [];
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-    const z = zoneAt(x, y); g[y * MW + x] = z ? z.ground : 'void'; if (!z) wat[y * MW + x] = 2;
-  }
-  const blob = (cx, cy, r, v) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y < r * r * (0.7 + R() * .5)) { const i = (cy + y) * MW + cx + x; if (i >= 0 && i < wat.length && g[i] !== 'void') wat[i] = v; } };
-  // แหล่งน้ำ
-  for (let i = 0; i < 14; i++) { const z = ZONES[3]; blob(z.x + 4 + ((R() * (z.w - 8)) | 0), z.y + 4 + ((R() * (z.h - 8)) | 0), 2 + ((R() * 3) | 0), 1); }
-  { const z = ZONES[6]; for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x + z.w - 8 - ((Math.sin(y * .3) * 2) | 0); x < z.x + z.w; x++) wat[y * MW + x] = 1; }
-  for (let i = 0; i < 10; i++) { const z = ZONES[5]; blob(z.x + 4 + ((R() * (z.w - 8)) | 0), z.y + 4 + ((R() * (z.h - 8)) | 0), 2, 3); } // ลาวา
-  for (let i = 0; i < 3; i++) blob(40 + ((R() * 20) | 0), 40 + ((R() * 30) | 0), 2, 1);
-  // ทางเดิน (ตัดทุกโซนจากหมู่บ้าน)
+  const R = mulberry(seed);
+  const g = new Array(MW * MH);
+  const wat = new Uint8Array(MW * MH);
   const road = new Uint8Array(MW * MH);
-  for (const [i1, i2] of NAV_E) { const a = [NAV[i1].x / TILE, NAV[i1].y / TILE], b2 = [NAV[i2].x / TILE, NAV[i2].y / TILE]; const n = Math.hypot(b2[0] - a[0], b2[1] - a[1]) | 0; for (let k = 0; k <= n; k++) { const x = Math.round(a[0] + (b2[0] - a[0]) * k / n), y = Math.round(a[1] + (b2[1] - a[1]) * k / n); for (let d = -1; d <= 1; d++) for (let e = -1; e <= 1; e++) { const j = (y + d) * MW + x + e; if (wat[j] !== 2) { road[j] = 1; if (wat[j] === 1 || wat[j] === 3) wat[j] = 0; } } } }
-  // ของตกแต่งตามโซน
-  const kinds = { town: ['house', 'lamp', 'crate', 'well', 'bush', 'flowers'], field: ['rock', 'deadtree', 'bush', 'ruin', 'flowers', 'tree', 'stump', 'grass'], forest: ['tree', 'tree', 'pine', 'mushroom', 'rock', 'bush', 'crystal', 'log', 'stump', 'flowers'], swamp: ['reed', 'deadtree', 'mushroom', 'bones', 'log', 'reed', 'tree'], grave: ['grave', 'grave', 'cross', 'deadtree', 'pillar', 'ruin', 'arch', 'skullpile'], ash: ['spike', 'bones', 'pillar', 'rock', 'skullpile', 'crystal'], abyss: ['rock', 'coral', 'pillar', 'bones', 'crystal'], ruin: ['pillar', 'pillar', 'ruin', 'rock', 'skullpile', 'arch', 'crystal'], chasm: ['spike', 'bones', 'pillar', 'skullpile', 'rock', 'crystal'] };
-  for (const z of ZONES) {
-    const n = Math.round(z.w * z.h / (z.safe ? 22 : 9));
-    for (let i = 0; i < n; i++) { const tx = z.x + 1 + ((R() * (z.w - 2)) | 0), ty = z.y + 1 + ((R() * (z.h - 2)) | 0); const j = ty * MW + tx; if (wat[j] || road[j]) continue; const k = kinds[z.ground][(R() * kinds[z.ground].length) | 0]; deco.push({ k, x: tx * TILE + R() * 16, y: ty * TILE + R() * 16, s: .8 + R() * .5, v: R() }); }
-    const tn = z.safe ? 0 : 6; for (let i = 0; i < tn; i++) { const tx = z.x + 2 + ((R() * (z.w - 4)) | 0), ty = z.y + 2 + ((R() * (z.h - 4)) | 0); if (!wat[ty * MW + tx]) torches.push({ x: tx * TILE + 16, y: ty * TILE + 16 }); }
-    if (!z.safe) for (let i = 0; i < 10; i++) { const tx = z.x + 2 + ((R() * (z.w - 4)) | 0), ty = z.y + 2 + ((R() * (z.h - 4)) | 0); if (!wat[ty * MW + tx]) herbs.push({ x: tx * TILE + 16, y: ty * TILE + 16, k: R() < .65 ? 'herb_red' : 'herb_moon', zone: z.id, t: 0, mat: R() < .5 ? (R() < .5 ? 'wood' : 'ore') : null }); }
+  const bridge = new Uint8Array(MW * MH); // 1=สะพานหินกอธิค, 2=สะพานออบซิเดียน
+  const plaza = new Uint8Array(MW * MH);  // 1=ลานหินป้อมปราการ, 2=ลานวงเวทซากโบราณ
+  const wall = new Uint8Array(MW * MH);   // 1=กำแพงปราสาทหิน, 2=รั้วเหล็กสุสาน
+  const deco = [], torches = [], herbs = [], circles = [];
+
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const z = zoneAt(x, y);
+    g[y * MW + x] = z ? z.ground : 'void';
+    if (!z) wat[y * MW + x] = 2;
   }
-  // ไฟสามดวงที่หน้าผา (ตามคำเตือนของลุงคราม)
-  for (let i = 0; i < 3; i++) torches.push({ x: (146 - i * 2) * TILE, y: (60 + i * 3) * TILE, eerie: 1 });
-  // คบเพลิงหมู่บ้าน
-  for (const [tx, ty] of [[12, 50], [24, 50], [12, 61], [24, 61], [30, 55], [18, 46]]) torches.push({ x: tx * TILE, y: ty * TILE });
+
+  const inB = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
+  const setRect = (arr, x0, y0, x1, y1, val) => {
+    for (let y = Math.max(0, y0); y <= Math.min(MH - 1, y1); y++)
+      for (let x = Math.max(0, x0); x <= Math.min(MW - 1, x1); x++)
+        if (g[y * MW + x] !== 'void') arr[y * MW + x] = val;
+  };
+  const clearCircle = (cx, cy, r) => {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      if (x * x + y * y <= r * r && inB(cx + x, cy + y)) {
+        const i = (cy + y) * MW + (cx + x);
+        if (g[i] !== 'void') { wat[i] = 0; wall[i] = 0; }
+      }
+    }
+  };
+  const blob = (cx, cy, r, v) => {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++)
+      if (x * x + y * y < r * r * (0.72 + R() * .48) && inB(cx + x, cy + y)) {
+        const i = (cy + y) * MW + (cx + x);
+        if (g[i] !== 'void') wat[i] = v;
+      }
+  };
+  const makeCirclePlaza = (cx, cy, r, pVal, col) => {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      if (x * x + y * y <= r * r && inB(cx + x, cy + y)) {
+        const i = (cy + y) * MW + (cx + x);
+        if (g[i] !== 'void') { plaza[i] = pVal; wat[i] = 0; wall[i] = 0; }
+      }
+    }
+    circles.push({ x: cx * TILE, y: cy * TILE, r: Math.max(2, r - 1.4) * TILE, col });
+  };
+  const makeBridge = (x0, y0, x1, y1, style) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!inB(x, y)) continue;
+      const i = y * MW + x;
+      if (g[i] !== 'void') { wat[i] = 0; wall[i] = 0; bridge[i] = style; road[i] = 1; }
+    }
+    torches.push({ x: x0 * TILE + 16, y: y0 * TILE + 12 });
+    torches.push({ x: x1 * TILE + 16, y: y0 * TILE + 12 });
+    torches.push({ x: x0 * TILE + 16, y: y1 * TILE + 20 });
+    torches.push({ x: x1 * TILE + 16, y: y1 * TILE + 20 });
+  };
+
+  // 1) คูน้ำ แม่น้ำ ธารลาวา และแนวชายฝั่งแบ่งโซน
+  for (let y = 34; y <= 75; y++) for (let x = 36; x <= 38; x++) wat[y * MW + x] = 1; // คูน้ำหน้าป้อมปราการ
+  for (let y = 34; y <= 75; y++) for (let x = 69; x <= 71; x++) wat[y * MW + x] = 1; // ลำน้ำแบ่งทุ่งหิน-หนองน้ำ
+  for (let y = 3; y <= 52; y++) for (let x = 110; x <= 112; x++) wat[y * MW + x] = 3; // ธารลาวาแบ่งโซน 5
+  for (let y = 53; y <= 106; y++) for (let x = 110; x <= 112; x++) wat[y * MW + x] = 1; // ร่องน้ำแบ่งโซน 6
+  for (let x = 112; x <= 156; x++) for (let y = 52; y <= 53; y++) wat[y * MW + x] = 1; // ร่องน้ำแบ่งโซน 5-6
+
+  // แหล่งน้ำ/ลาวาในแต่ละโซน
+  for (let i = 0; i < 8; i++) blob(42 + ((R() * 62) | 0), 7 + ((R() * 20) | 0), 2 + ((R() * 2) | 0), 1); // แอ่งน้ำป่ามอส
+  for (let i = 0; i < 14; i++) blob(75 + ((R() * 30) | 0), 39 + ((R() * 30) | 0), 2 + ((R() * 3) | 0), 1); // บึงหนองน้ำแม่หมอ
+  for (let i = 0; i < 10; i++) blob(117 + ((R() * 32) | 0), 8 + ((R() * 38) | 0), 2 + ((R() * 2) | 0), 3); // บ่อลาวาลานเถ้าเพลิง
+  for (let y = 53; y <= 106; y++)
+    for (let x = 148 - ((Math.sin(y * .22) * 3) | 0); x <= 156; x++) wat[y * MW + x] = 1; // ทะเลห้วงลึกฝั่งตะวันออก
+
+  // 2) กำแพงป้อมปราการกอธิค (Zone 0) และแนวรั้วเหล็กสุสาน (Zone 4)
+  setRect(wall, 6, 40, 35, 41, 1); setRect(wall, 6, 68, 35, 69, 1);
+  setRect(wall, 6, 40, 7, 69, 1);  setRect(wall, 34, 40, 35, 69, 1);
+  setRect(wall, 36, 75, 69, 76, 2); // แนวรั้วเหล็กกั้นสุสานฝั่งใต้
+  setRect(plaza, 9, 43, 32, 66, 1); // พื้นหินป้อมปราการ
+
+  // 3) ลานวงเวทบอส (Rotunda Arena) ทุกโซน
+  makeCirclePlaza(21, 55, 6, 1, '#e8c25a');  // ลานกลางป้อมปราการ
+  makeCirclePlaza(53, 55, 8, 2, '#78c8ff');  // ลานวงเวทซากโบราณ (Zone 1)
+  makeCirclePlaza(96, 18, 7, 2, '#5aff9a');  // ลานบอสป่ามอส (Zone 2)
+  makeCirclePlaza(98, 54, 7, 2, '#b46bff');  // ลานบอสหนองน้ำ (Zone 3)
+  makeCirclePlaza(98, 92, 7, 2, '#9ec8ff');  // ลานบอสสุสาน (Zone 4)
+  makeCirclePlaza(140, 24, 7, 2, '#ff7a2a'); // ลานบอสเถ้าเพลิง (Zone 5)
+  makeCirclePlaza(134, 86, 7, 2, '#4ad8ff'); // ลานบอสชายฝั่ง (Zone 6)
+  makeCirclePlaza(17, 16, 7, 2, '#5ab8ff');  // ลานบอสซากวิหาร (Dungeon 7)
+  makeCirclePlaza(17, 92, 7, 2, '#d060ff');  // ลานบอสห้วงเหวมังกร (Dungeon 8)
+
+  // 4) ถนนหลักตาม NAV_E และสะพานหิน/ออบซิเดียนเชื่อมทุกโซน
+  for (const [i1, i2] of NAV_E) {
+    const a = [NAV[i1].x / TILE, NAV[i1].y / TILE], b2 = [NAV[i2].x / TILE, NAV[i2].y / TILE];
+    const n = Math.max(1, Math.hypot(b2[0] - a[0], b2[1] - a[1]) | 0);
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(a[0] + (b2[0] - a[0]) * k / n), y = Math.round(a[1] + (b2[1] - a[1]) * k / n);
+      for (let d = -1; d <= 1; d++) for (let e = -1; e <= 1; e++) {
+        if (!inB(x + e, y + d)) continue;
+        const j = (y + d) * MW + (x + e);
+        if (wat[j] !== 2) { road[j] = 1; wall[j] = 0; if (wat[j] === 1 || wat[j] === 3) wat[j] = 0; }
+      }
+    }
+  }
+  // ทางเดินภายในดันเจี้ยนจากประตูมิติสู่ลานบอส
+  setRect(road, 16, 16, 18, 32, 1);
+  setRect(road, 16, 76, 18, 92, 1);
+
+  makeBridge(33, 53, 39, 57, 1);   // สะพานหน้าป้อมปราการ -> ลานวงเวท
+  makeBridge(51, 32, 55, 36, 1);   // สะพานขึ้นป่ามอส
+  makeBridge(68, 53, 72, 57, 1);   // สะพานเข้าหนองน้ำ
+  makeBridge(51, 74, 55, 78, 1);   // ประตูทางลงสุสาน
+  makeBridge(109, 18, 114, 22, 2); // สะพานออบซิเดียน -> ลานเถ้าเพลิง
+  makeBridge(109, 54, 114, 58, 1); // สะพานกลาง -> ชายฝั่ง
+  makeBridge(109, 89, 114, 93, 1); // สะพานใต้ -> ชายฝั่ง
+  makeBridge(129, 50, 133, 55, 2); // สะพานเชื่อมลานเถ้า <-> ชายฝั่ง
+
+  // รับประกันพื้นที่เดินรอบจุดเกิด, NPC, ประตูมิติ และจุดบอส
+  clearCircle(TOWN_SPAWN.tx, TOWN_SPAWN.ty, 3);
+  for (const n of NPCS) clearCircle(Math.round(n.tx), Math.round(n.ty), 2);
+  for (const pt of PORTALS) { clearCircle(Math.round(pt.x), Math.round(pt.y), 2); clearCircle(Math.round(pt.to[0]), Math.round(pt.to[1]), 2); }
+  for (const z of ZONES) if (z.bossPos) clearCircle(z.bossPos[0], z.bossPos[1], 4);
+
+  // 5) แลนด์มาร์กสำคัญ (หอคอยป้อม, ประตูเหล็ก, เต็นท์กองหน้า, กองไฟ, ซาก Rotunda, โอเบลิสก์, ประภาคารมืด)
+  for (const [tx, ty] of [[8, 42], [33, 42], [8, 67], [33, 67]]) deco.push({ k: 'tower', x: tx * TILE, y: ty * TILE, s: 1, v: 0 });
+  deco.push({ k: 'gate', x: 34.5 * TILE, y: 55 * TILE, s: 1, v: 0 });
+  for (const [tx, ty] of [[14, 49], [27, 48], [28, 62]]) deco.push({ k: 'tent', x: tx * TILE, y: ty * TILE, s: 1, v: 0 });
+  deco.push({ k: 'campfire', x: 21 * TILE, y: 53.5 * TILE, s: 1, v: 0 });
+  deco.push({ k: 'well', x: 16 * TILE, y: 62 * TILE, s: 1, v: 0 });
+  for (const [tx, ty] of [[11, 52], [31, 52], [31, 58]]) deco.push({ k: 'banner', x: tx * TILE, y: ty * TILE, s: 1, v: 0 });
+  // ซุ้มโค้งซากวิหารล้อมรอบ Rotunda (Zone 1)
+  for (const [tx, ty] of [[47, 48], [53, 46], [59, 48]]) deco.push({ k: 'arch', x: tx * TILE, y: ty * TILE, s: 1.1, v: 1 });
+  for (const [tx, ty] of [[46, 59], [60, 59]]) deco.push({ k: 'pillar', x: tx * TILE, y: ty * TILE, s: 1.1, v: 0 });
+  // โอเบลิสก์ในป่า + ประภาคารชายฝั่งห้วงลึก + ไฟสามดวง (ตามคำเตือนลุงคราม)
+  for (const [tx, ty] of [[43, 14], [64, 11], [82, 26]]) deco.push({ k: 'obelisk', x: tx * TILE, y: ty * TILE, s: 1, v: 1 });
+  deco.push({ k: 'lighthouse', x: 145 * TILE, y: 72 * TILE, s: 1.15, v: 0 });
+  for (let i = 0; i < 3; i++) torches.push({ x: (145 - i * 2) * TILE, y: (63 + i * 3) * TILE, eerie: 1 });
+
+  // คบเพลิงรอบลานป้อมและลานวงเวท
+  for (const [tx, ty] of [[16, 48], [26, 48], [16, 61], [26, 61], [47, 51], [59, 51], [47, 59], [59, 59]])
+    torches.push({ x: tx * TILE, y: ty * TILE });
+
+  // 6) ของตกแต่งธรรมชาติ + คบเพลิง + สมุนไพรตามโซน
+  const kinds = {
+    town: ['house', 'lamp', 'crate', 'banner', 'bush'],
+    field: ['rock', 'deadtree', 'bush', 'ruin', 'obelisk', 'tree', 'stump', 'flowers'],
+    forest: ['tree', 'tree', 'pine', 'deadtree', 'mushroom', 'rock', 'crystal', 'obelisk', 'log'],
+    swamp: ['reed', 'deadtree', 'mushroom', 'bones', 'log', 'pillar', 'tree'],
+    grave: ['grave', 'grave', 'cross', 'deadtree', 'pillar', 'ruin', 'arch', 'skullpile'],
+    ash: ['spike', 'bones', 'pillar', 'rock', 'skullpile', 'crystal'],
+    abyss: ['rock', 'coral', 'pillar', 'bones', 'crystal'],
+    ruin: ['pillar', 'ruin', 'rock', 'skullpile', 'arch', 'crystal'],
+    chasm: ['spike', 'bones', 'pillar', 'skullpile', 'rock', 'crystal'],
+  };
+  const nearImportant = (tx, ty) => {
+    if (Math.hypot(tx - TOWN_SPAWN.tx, ty - TOWN_SPAWN.ty) < 4) return true;
+    for (const n of NPCS) if (Math.hypot(tx - n.tx, ty - n.ty) < 3.2) return true;
+    for (const pt of PORTALS) if (Math.hypot(tx - pt.x, ty - pt.y) < 3.5) return true;
+    return false;
+  };
+  for (const z of ZONES) {
+    const n = Math.round(z.w * z.h / (z.safe ? 40 : 11));
+    for (let i = 0; i < n; i++) {
+      const tx = z.x + 2 + ((R() * (z.w - 4)) | 0), ty = z.y + 2 + ((R() * (z.h - 4)) | 0);
+      const j = ty * MW + tx;
+      if (wat[j] || road[j] || wall[j] || plaza[j] || nearImportant(tx, ty)) continue;
+      const k = kinds[z.ground][(R() * kinds[z.ground].length) | 0];
+      deco.push({ k, x: tx * TILE + R() * 16, y: ty * TILE + R() * 16, s: .85 + R() * .4, v: R() });
+    }
+    if (!z.safe) {
+      for (let i = 0; i < 6; i++) {
+        const tx = z.x + 3 + ((R() * (z.w - 6)) | 0), ty = z.y + 3 + ((R() * (z.h - 6)) | 0);
+        const j = ty * MW + tx;
+        if (!wat[j] && !wall[j]) torches.push({ x: tx * TILE + 16, y: ty * TILE + 16 });
+      }
+      for (let i = 0; i < 12; i++) {
+        const tx = z.x + 3 + ((R() * (z.w - 6)) | 0), ty = z.y + 3 + ((R() * (z.h - 6)) | 0);
+        const j = ty * MW + tx;
+        if (!wat[j] && !wall[j]) herbs.push({ x: tx * TILE + 16, y: ty * TILE + 16, k: R() < .65 ? 'herb_red' : 'herb_moon', zone: z.id, t: 0, mat: R() < .5 ? (R() < .5 ? 'wood' : 'ore') : null });
+      }
+    }
+  }
   deco.sort((a, b) => a.y - b.y);
-  MAP = { g, wat, road, deco, torches, herbs, noise: Array.from({ length: MW * MH }, () => R()) };
+  MAP = { g, wat, road, bridge, plaza, wall, deco, torches, herbs, circles, noise: Array.from({ length: MW * MH }, () => R()) };
 }
-function blocked(x, y) { const tx = (x / TILE) | 0, ty = (y / TILE) | 0; if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true; const w = MAP.wat[ty * MW + tx]; return w === 1 || w === 2 || w === 3; }
+function blocked(x, y) { const tx = (x / TILE) | 0, ty = (y / TILE) | 0; if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true; const i = ty * MW + tx, w = MAP.wat[i]; return w === 1 || w === 2 || w === 3 || (MAP.wall && MAP.wall[i] > 0); }
 
 // พื้น ชังก์ และของตกแต่ง ย้ายไปวาดแบบพิกเซลอาร์ตละเอียดใน world.js
 // ไอคอนรูน (สัญลักษณ์ใหม่ วาดตาม index)

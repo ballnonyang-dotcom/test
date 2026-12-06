@@ -1,6 +1,30 @@
 // ===== อัปเดตทุกเฟรม: เคลื่อนที่ นำทาง AI ออโต้เพลย์ =====
-const NAV = [[20, 55], [45, 55], [60, 40], [76, 34], [90, 22], [130, 25], [130, 62], [72, 58], [90, 60], [90, 90], [130, 88]].map(([x, y]) => ({ x: x * TILE, y: y * TILE }));
-const NAV_E = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [1, 7], [7, 8], [8, 9], [9, 10], [10, 6]];
+const NAV = [
+  [21, 55],   // 0: กลางลานป้อมปราการ (Zone 0)
+  [35, 55],   // 1: ประตูหน้าป้อม + สะพานหินฝั่งตะวันออก
+  [53, 55],   // 2: ลานวงเวทซากโบราณ (Zone 1 Rotunda)
+  [53, 34],   // 3: สะพานหินขึ้นป่ามอสสะอื้น (Zone 1 -> Zone 2)
+  [53, 20],   // 4: ทางแยกป่าฝั่งตะวันตก (Zone 2)
+  [96, 18],   // 5: ลานบอสป่ามอส (Zone 2)
+  [112, 20],  // 6: สะพานออบซิเดียนสู่ลานเถ้าเพลิง (Zone 2 -> Zone 5)
+  [132, 24],  // 7: ลานเถ้าเพลิง (Zone 5)
+  [70, 55],   // 8: สะพานข้ามเข้าหนองน้ำแม่หมอ (Zone 1 -> Zone 3)
+  [96, 55],   // 9: ลานหนองน้ำแม่หมอ (Zone 3)
+  [112, 56],  // 10: สะพานกลางเชื่อมชายฝั่งห้วงลึก (Zone 3 -> Zone 6)
+  [131, 56],  // 11: ชายฝั่งตอนเหนือ (Zone 6)
+  [131, 88],  // 12: ลานชายฝั่งห้วงลึก (Zone 6)
+  [53, 76],   // 13: ประตูรั้วเหล็กสุสาน (Zone 1 -> Zone 4)
+  [53, 91],   // 14: ถนนสุสานฝั่งตะวันตก (Zone 4)
+  [98, 91],   // 15: ลานบอสสุสานเงาเหล็ก (Zone 4)
+  [112, 91],  // 16: สะพานใต้สู่ชายฝั่งห้วงลึก (Zone 4 -> Zone 6)
+  [131, 52],  // 17: สะพานเชื่อมลานเถ้าเพลิง <-> ชายฝั่งห้วงลึก
+].map(([x, y]) => ({ x: x * TILE, y: y * TILE }));
+const NAV_E = [
+  [0, 1], [1, 2],
+  [2, 3], [3, 4], [4, 5], [5, 6], [6, 7],
+  [2, 8], [8, 9], [9, 10], [10, 11], [11, 17], [17, 7], [11, 12],
+  [2, 13], [13, 14], [14, 15], [15, 16], [16, 12],
+];
 function lineClear(a, b) { const n = Math.ceil(dist(a, b) / 14); for (let i = 1; i < n; i++) if (blocked(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false; return true; }
 function nearestNode(pt) { let best = 0, bd = 1e9; NAV.forEach((n, i) => { const d = dist(n, pt) + (lineClear(n, pt) ? 0 : 3000); if (d < bd) { bd = d; best = i; } }); return best; }
 function planPath(from, to) {
@@ -37,7 +61,7 @@ function update(dt) {
   // บัฟ/คูลดาวน์/ฟื้นฟู
   for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
   p.buffs = p.buffs.filter(b => (b.t -= dt) > 0);
-  if (p.dead) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = 20 * TILE; p.y = 55 * TILE; p.hp = ST.maxHp; p.mp = ST.maxMp; note('ฟื้นคืนชีพที่หมู่บ้าน', '#ccc'); } return tickWorld(dt); }
+  if (p.dead) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = TOWN_SPAWN.tx * TILE; p.y = TOWN_SPAWN.ty * TILE; p.hp = ST.maxHp; p.mp = ST.maxMp; note('ฟื้นคืนชีพที่หมู่บ้าน', '#ccc'); } return tickWorld(dt); }
   p.hp = Math.min(ST.maxHp, p.hp + ST.maxHp * .008 * (1 + ST.vit / 100) * dt * (inTown() ? 6 : 1)); p.mp = Math.min(ST.maxMp, p.mp + ST.maxMp * .02 * (1 + ST.int / 100) * dt * (inTown() ? 4 : 1));
   p.atkAnim = Math.max(0, (p.atkAnim || 0) - dt); p.castAnim = Math.max(0, (p.castAnim || 0) - dt); portalTick(dt); p.hurt = Math.max(0, (p.hurt || 0) - dt);
   // โซนปัจจุบัน
@@ -149,7 +173,7 @@ function autoPlayCore(dt) {
   if (G.resting && p.hp >= ST.maxHp * .8) G.resting = false; // พักจนเลือดเกือบเต็ม ไม่ใช่แค่ 25%
   if (!G.resting && p.hp < ST.maxHp * .25 && noPot) G.resting = true;
   const lowHp = G.resting && noPot;
-  if (lowHp && !inTown()) { G.target = null; goTo(20 * TILE, 55 * TILE); G.autoState = 'หนีกลับหมู่บ้าน (ยาหมด)'; return; }
+  if (lowHp && !inTown()) { G.target = null; goTo(TOWN_SPAWN.tx * TILE, TOWN_SPAWN.ty * TILE); G.autoState = 'หนีกลับหมู่บ้าน (ยาหมด)'; return; }
   if (lowHp) { G.autoState = 'พักฟื้นในหมู่บ้าน'; return; }
   // มอนที่ไล่เรามาอยู่แล้ว ต้องสู้ก่อน
   const aggro = nearestMon(m => m.state === 'chase', 260); if (aggro && !(G.target && G.target.alive)) G.target = aggro;

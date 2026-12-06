@@ -15,7 +15,7 @@ function render() {
   const [shx, shy] = shakeOffset(G.t); cam.x = Math.round(cam.x + shx); cam.y = Math.round(cam.y + shy);
   MOUSE.wx = MOUSE.x + cam.x; MOUSE.wy = MOUSE.y + cam.y;
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, W, H);
-  drawGround(ctx, cam.x, cam.y, W, H); drawWaterAnim();
+  drawGround(ctx, cam.x, cam.y, W, H); drawWaterAnim(); if (typeof drawMapCircles === 'function') drawMapCircles();
   const vis = (x, y, m) => x > cam.x - m && x < cam.x + W + m && y > cam.y - m && y < cam.y + H + m;
   // สมุนไพร (เรืองแสงเบา ๆ ให้หาเจอง่าย)
   for (const h of MAP.herbs) if (h.t <= 0 && vis(h.x, h.y, 30)) { const x = h.x - cam.x, y = h.y - cam.y; softShadow(ctx, x, y, 9, 3, .6);
@@ -107,6 +107,7 @@ function drawLighting() {
   for (const f of G.fx) if (f.k === 'boom' || f.k === 'mark') hole(f.x - cam.x, f.y - cam.y, f.r * 1.5, f.k === 'boom' ? .95 : .4);
   for (const f of G.sfx) hole(f.x - cam.x, f.y - cam.y - 20, 130 * f.s, .8);
   for (const pt of PORTALS) hole(pt.x * TILE - cam.x, pt.y * TILE - cam.y - 40, 150, .9);
+  if (MAP.circles) for (const c of MAP.circles) hole(c.x - cam.x, c.y - cam.y, c.r * 1.15, .65);
   for (const [, o] of G.others) hole(o.x - cam.x, o.y - cam.y - 20, 150, .7);
   lctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(light, 0, 0, W, H); ctx.imageSmoothingEnabled = false;
   // ประกายสีของคบเพลิงและแหล่งแสง (additive)

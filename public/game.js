@@ -7,7 +7,7 @@ const fmt = n => Math.floor(n).toLocaleString('en-US');
 
 function newPlayer(name, look) {
   const t = ZONES[0];
-  return { name, look, cls: 'novice', lv: 1, xp: 0, jlv: 1, jxp: 0, x: 20 * TILE, y: 55 * TILE, dir: 1, str: 6, dex: 5, agi: 5, int: 5, vit: 6, statPts: 0, skillPts: 1,
+  return { name, look, cls: 'novice', lv: 1, xp: 0, jlv: 1, jxp: 0, x: TOWN_SPAWN.tx * TILE, y: TOWN_SPAWN.ty * TILE, dir: 1, str: 6, dex: 5, agi: 5, int: 5, vit: 6, statPts: 0, skillPts: 1,
     skills: { n1: 1 }, rand: [], hotbar: ['n1', null, null, null, null, null, null, null, null, null, null, null], equip: {}, inv: [], gold: 100, shards: 0, diamond: 0, bagSize: 48,
     quest: { idx: 0, prog: 0, done: [] }, kills: {}, buffs: [], cds: {}, hp: 1, mp: 1, auto: { on: false, mode: 'quest', potHp: 35, potMp: 20, range: 0, anchor: null, autoStat: false }, potSlot: ['hp1', 'mp1'] };
 }
@@ -134,7 +134,7 @@ function spawnAllInner() {
     for (let g = 0; g < z.groups; g++) { const home = findSpot(z, .1, .9); const lv = Math.round(z.lv[0] + (z.lv[1] - z.lv[0]) * (g / (z.groups - 1)) * .9);
       const grp = { id: gid++, zone: z.id, home, lv, dead: 0, respawn: 0 };
       for (let k = 0; k < 4; k++) G.mons.push(makeMon(pick(z.mobs), lv + irnd(0, 1), home, grp, false)); }
-    const bh = findSpot(z, .75, .95); G.mons.push(makeMon(z.boss, z.lv[1] + 1, bh, { id: gid++, zone: z.id, home: bh, boss: 1 }, true));
+    const bh = z.bossPos ? { x: z.bossPos[0] * TILE, y: z.bossPos[1] * TILE } : findSpot(z, .75, .95); G.mons.push(makeMon(z.boss, z.lv[1] + 1, bh, { id: gid++, zone: z.id, home: bh, boss: 1 }, true));
   }
 }
 function findSpot(z, a, b) { const c = { x: (z.x + z.w / 2) * TILE, y: (z.y + z.h / 2) * TILE }; for (let i = 0; i < 300; i++) { const x = (z.x + z.w * rnd(a, b)) * TILE, y = (z.y + z.h * rnd(.1, .9)) * TILE; if (!blocked(x, y) && !blocked(x + 40, y) && !blocked(x - 40, y) && (i > 250 || blocked(c.x, c.y) || lineClear({ x, y }, c))) return { x, y }; } return { x: (z.x + z.w / 2) * TILE, y: (z.y + z.h / 2) * TILE }; }

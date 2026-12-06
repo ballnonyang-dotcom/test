@@ -57,8 +57,11 @@ function paintTile(g, tx, ty, X, Y) {
   for (let s = 0; s < 10; s++) { const r = R(); prect(g, X + R() * 16, Y + R() * 16, 1, 1, r > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.12)'); }
   // หย่อมดิน
   if (P.dirt && fbm(tx * .23 + 50, ty * .23 + 7) > .64) for (let s = 0; s < 7; s++) pell(g, X + 2 + R() * 12, Y + 2 + R() * 12, 2 + R() * 2, 1 + R() * 1.5, rgba(P.dirt, .55));
-  if (w === 1) paintWater(g, tx, ty, X, Y, i, R);
+  if (MAP.wall && MAP.wall[i]) paintWall(g, tx, ty, X, Y, i, MAP.wall[i], P, R);
+  else if (MAP.bridge && MAP.bridge[i]) paintBridge(g, tx, ty, X, Y, i, MAP.bridge[i], R);
+  else if (w === 1) paintWater(g, tx, ty, X, Y, i, R);
   else if (w === 3) paintLava(g, X, Y, R);
+  else if (MAP.plaza && MAP.plaza[i]) paintPlaza(g, tx, ty, X, Y, i, MAP.plaza[i], P, R);
   else if (MAP.road[i]) paintRoad(g, tx, ty, X, Y, i, P, R);
   else paintClutter(g, tx, ty, X, Y, P, R, n);
 }
@@ -126,6 +129,59 @@ function paintVoid(g, tx, ty, X, Y, i) {
   prect(g, X, Y, 16, 1, S[3]); prect(g, X, Y + 4, 16, 1, 'rgba(0,0,0,.3)'); prect(g, X, Y + 8, 16, 1, 'rgba(0,0,0,.3)');
 }
 
+function paintBridge(g, tx, ty, X, Y, i, style, R) {
+  const S = style === 2 ? ['#120a14', '#2a1c28', '#3f2a38', '#684856'] : ['#18161a', '#484440', '#605a52', '#7d7568'];
+  for (let row = 0; row < 4; row++) {
+    const off = (row + ty * 4) % 2 ? 4 : 0;
+    for (let col = -1; col < 3; col++) {
+      const sx = X + col * 8 + off, sy = Y + row * 4;
+      if (sx + 7 <= X || sx >= X + 16) continue;
+      const x0 = Math.max(X, sx), x1 = Math.min(X + 16, sx + 7), h = hash2(tx * 7 + col, ty * 5 + row);
+      const c = h > .6 ? S[2] : S[1];
+      prect(g, x0, sy, x1 - x0, 3, c); prect(g, x0, sy, x1 - x0, 1, S[3]); prect(g, x0, sy + 3, x1 - x0, 1, S[0]);
+    }
+  }
+  const nb = d => { const j = i + d; return j >= 0 && j < MAP.bridge.length && MAP.bridge[j] > 0; };
+  const rail = style === 2 ? '#ff6a1a' : '#8d8474';
+  if (!nb(-MW) && (i - MW >= 0 && (MAP.wat[i - MW] === 1 || MAP.wat[i - MW] === 3))) { prect(g, X, Y, 16, 3, S[0]); prect(g, X, Y, 16, 2, S[3]); for (let k = 0; k < 16; k += 4) prect(g, X + k, Y, 2, 1, rail); }
+  if (!nb(MW) && (i + MW < MAP.wat.length && (MAP.wat[i + MW] === 1 || MAP.wat[i + MW] === 3))) { prect(g, X, Y + 13, 16, 3, S[0]); prect(g, X, Y + 13, 16, 2, S[2]); for (let k = 0; k < 16; k += 4) prect(g, X + k, Y + 13, 2, 1, rail); }
+  if (!nb(-1) && (i - 1 >= 0 && (MAP.wat[i - 1] === 1 || MAP.wat[i - 1] === 3))) { prect(g, X, Y, 3, 16, S[0]); prect(g, X, Y, 2, 16, S[3]); }
+  if (!nb(1) && (i + 1 < MAP.wat.length && (MAP.wat[i + 1] === 1 || MAP.wat[i + 1] === 3))) { prect(g, X + 13, Y, 3, 16, S[0]); prect(g, X + 14, Y, 2, 16, S[2]); }
+}
+function paintPlaza(g, tx, ty, X, Y, i, pType, P, R) {
+  const S = pType === 2 ? ['#15131c', '#3c3a48', '#525062', '#6f6c82'] : P.stone;
+  for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++) {
+    const h = hash2(tx * 2 + sx, ty * 2 + sy), c = h > .55 ? S[2] : S[1];
+    prect(g, X + sx * 8, Y + sy * 8, 8, 8, S[0]);
+    prect(g, X + sx * 8 + 1, Y + sy * 8 + 1, 7, 7, c);
+    prect(g, X + sx * 8 + 1, Y + sy * 8 + 1, 7, 1, S[3]);
+    if (h > .82) prect(g, X + sx * 8 + 2, Y + sy * 8 + 2, 2, 1, pType === 2 ? 'rgba(130,200,255,.22)' : 'rgba(90,130,70,.35)');
+  }
+  if (R() < .25) pline(g, X + 3 + R() * 8, Y + 3 + R() * 8, X + 5 + R() * 8, Y + 6 + R() * 8, S[0]);
+}
+function paintWall(g, tx, ty, X, Y, i, wType, P, R) {
+  if (wType === 2) { // รั้วเหล็กสุสาน
+    prect(g, X, Y + 11, 16, 5, '#1a1820'); prect(g, X, Y + 11, 16, 2, '#4a4654');
+    prect(g, X, Y + 4, 16, 2, '#0c0c10'); prect(g, X, Y + 9, 16, 2, '#0c0c10');
+    for (let x = 1; x < 16; x += 4) { prect(g, X + x, Y + 1, 2, 12, '#14141c'); prect(g, X + x, Y + 1, 1, 11, '#4e5262'); prect(g, X + x, Y, 1, 2, '#8a92a8'); }
+    return;
+  }
+  // กำแพงป้อมปราการกอธิค
+  const S = ['#121016', '#333038', '#4b4752', '#6c6674'];
+  prect(g, X, Y, 16, 16, S[0]);
+  for (let row = 0; row < 4; row++) {
+    const off = row % 2 ? 4 : 0;
+    for (let col = -1; col < 3; col++) {
+      const sx = X + col * 8 + off, sy = Y + row * 4;
+      if (sx + 7 <= X || sx >= X + 16) continue;
+      const x0 = Math.max(X, sx), x1 = Math.min(X + 16, sx + 7), c = row === 0 ? S[3] : (hash2(tx * 5 + col, ty * 5 + row) > .5 ? S[2] : S[1]);
+      prect(g, x0, sy, x1 - x0, 3, c);
+    }
+  }
+  if ((tx + ty) % 2 === 0) prect(g, X + 2, Y, 5, 2, S[3]); // ใบเสมาเชิงเทิน
+  prect(g, X, Y + 14, 16, 2, 'rgba(0,0,0,.55)');
+}
+
 // ---------- ของตกแต่ง (แคชเป็นสไปรต์ต่อชนิด/สี/ขนาด) ----------
 const _decoCache = new Map();
 const DECO_BOX = { // ขนาดกล่อง (พิกเซลศิลป์) + จุดเท้า
@@ -133,8 +189,10 @@ const DECO_BOX = { // ขนาดกล่อง (พิกเซลศิล�
   mushroom: [24, 20, 12, 17], crystal: [30, 36, 15, 32], grave: [26, 30, 13, 26], cross: [24, 38, 12, 34], pillar: [30, 62, 15, 56], ruin: [52, 36, 26, 31], arch: [64, 72, 32, 66],
   bones: [22, 10, 11, 7], skullpile: [28, 20, 14, 16], spike: [32, 34, 16, 30], coral: [24, 26, 12, 23], crate: [24, 24, 12, 20], well: [36, 44, 18, 38], lamp: [14, 44, 7, 41], house: [96, 86, 48, 76],
   log: [36, 16, 18, 12], stump: [22, 18, 11, 14],
+  tower: [72, 112, 36, 102], gate: [64, 96, 32, 86], tent: [66, 54, 33, 46], campfire: [32, 26, 16, 20],
+  obelisk: [34, 76, 17, 70], banner: [24, 52, 12, 48], lighthouse: [76, 136, 38, 126],
 };
-const DECO_LIGHT = { mushroom: ['#c070ff', 46, .55], crystal: ['#b46bff', 90, .8], lamp: ['#ffb84a', 150, .9], coral: ['#5ad8ff', 50, .55], spike: ['#ff6a1a', 60, .5] };
+const DECO_LIGHT = { mushroom: ['#c070ff', 46, .55], crystal: ['#b46bff', 90, .8], lamp: ['#ffb84a', 150, .9], coral: ['#5ad8ff', 50, .55], spike: ['#ff6a1a', 60, .5], campfire: ['#ff8a2a', 165, .95], tower: ['#ff8828', 130, .72], gate: ['#ff8828', 150, .82], obelisk: ['#78c8ff', 105, .72], lighthouse: ['#58e0ff', 240, 1] };
 const CRYSTAL_COL = { ash: ['#ff7a1f', '#ffd08a'], chasm: ['#c050ff', '#f0c8ff'], abyss: ['#3ad0ff', '#c8f4ff'] };
 function decoGround(d) { const tx = (d.x / TILE) | 0, ty = (d.y / TILE) | 0; return (MAP.g[ty * MW + tx]) || 'field'; }
 function decoKey(d) { if (d._k) return d._k; d._gr = decoGround(d); d._vq = (d.v * 4) | 0; d._sq = d.s < .97 ? 0 : d.s < 1.13 ? 1 : 2; return (d._k = d.k + '|' + d._gr + '|' + d._vq + '|' + d._sq); }
@@ -147,7 +205,7 @@ function decoSprite(d) {
 function drawDeco(c, d, x, y) {
   const B = DECO_BOX[d.k] || DECO_BOX.rock, spr = decoSprite(d), dx = Math.round(x - B[2] * AP), dy = Math.round(y - B[3] * AP);
   // โปร่งเมื่อผู้เล่นเดินอยู่หลังต้นไม้/บ้าน
-  let a = 1; if ((d.k === 'tree' || d.k === 'pine' || d.k === 'house' || d.k === 'arch') && G.p) { const px = G.p.x - cam.x, py = G.p.y - cam.y; if (py < y - 6 && py > dy + 20 && Math.abs(px - x) < B[0] * .7) a = .5; }
+  let a = 1; if ((d.k === 'tree' || d.k === 'pine' || d.k === 'house' || d.k === 'arch' || d.k === 'tower' || d.k === 'gate' || d.k === 'tent' || d.k === 'lighthouse') && G.p) { const px = G.p.x - cam.x, py = G.p.y - cam.y; if (py < y - 6 && py > dy + 20 && Math.abs(px - x) < B[0] * .7) a = .5; }
   c.globalAlpha = a; c.drawImage(spr, dx, dy, B[0] * AP, B[1] * AP); c.globalAlpha = 1;
 }
 // โทนสีพุ่มไม้ตามโซน (เข้ม→สว่าง)
@@ -248,6 +306,50 @@ function paintDeco(g, k, gr, v, s, R) {
       prect(g, 22, -64, 7, 16, '#2a2224'); prect(g, 21, -66, 9, 3, '#1a1416'); break; }
     case 'log': sh(16, 3); prect(g, -16, -8, 30, 8, '#2a1a10'); prect(g, -15, -7, 28, 6, '#4a3020'); prect(g, -15, -7, 28, 1, '#6a4a30'); pell(g, 14, -4, 3, 4, '#2a1a10'); pell(g, 14, -4, 2, 3, '#8a6a48'); prect(g, 14, -4, 1, 1, '#4a3020'); for (let i = 0; i < 3; i++) prect(g, -12 + R() * 22, -8, 3, 1, '#3a6a2e'); break;
     case 'stump': sh(9, 3); prect(g, -7, -9, 14, 9, '#2a1a10'); prect(g, -6, -9, 12, 9, '#4a3020'); prect(g, -6, -9, 3, 9, '#5a3a26'); pell(g, 0, -9, 6, 2, '#8a6a48'); pell(g, 0, -9, 3, 1, '#6a4a30'); pline(g, -7, -1, -10, 0, '#2a1a10', 2); pline(g, 7, -1, 10, 0, '#2a1a10', 2); break;
+    case 'tower': { pell(g, 8, 2, 32, 7, 'rgba(0,0,0,.44)');
+      prect(g, -22, -84, 44, 84, '#121018'); prect(g, -20, -82, 40, 81, '#44404a'); prect(g, -20, -82, 10, 81, '#5e5966'); prect(g, 12, -82, 8, 81, '#2d2a34');
+      for (let y = -76; y < 0; y += 7) prect(g, -20, y, 40, 1, '#26232c');
+      prect(g, -26, -92, 52, 10, '#121018'); prect(g, -24, -90, 48, 8, '#5a5562');
+      for (let x = -24; x <= 18; x += 10) { prect(g, x, -98, 7, 8, '#121018'); prect(g, x + 1, -97, 5, 6, '#6e6878'); }
+      prect(g, -5, -54, 10, 16, '#0c0a10'); prect(g, -3, -52, 6, 12, '#ffb040'); prect(g, -3, -24, 6, 12, '#0c0a10');
+      pell(g, 0, -96, 6, 3, '#ff7a1a'); pell(g, 0, -98, 3, 2, '#ffe88a'); break; }
+    case 'gate': { pell(g, 6, 2, 30, 6, 'rgba(0,0,0,.42)');
+      prect(g, -26, -74, 52, 74, '#141218'); prect(g, -24, -72, 48, 71, '#4a4650'); prect(g, -24, -72, 10, 71, '#645f6c');
+      for (let y = -66; y < 0; y += 7) prect(g, -24, y, 48, 1, '#28252e');
+      for (let x = -24; x <= 16; x += 10) { prect(g, x, -80, 7, 8, '#141218'); prect(g, x + 1, -79, 5, 6, '#6f6978'); }
+      prect(g, -13, -44, 26, 44, '#09070c'); pdisc(g, 0, -44, 13, '#09070c');
+      for (let x = -10; x <= 10; x += 5) prect(g, x, -52, 1, 24, '#36343e');
+      prect(g, -13, -40, 26, 2, '#36343e'); prect(g, -13, -32, 26, 2, '#36343e');
+      for (const bx of [-18, 18]) { prect(g, bx - 2, -46, 4, 8, '#261a14'); pell(g, bx, -48, 4, 3, '#ff8020'); pell(g, bx, -49, 2, 2, '#ffe890'); } break; }
+    case 'tent': { pell(g, 4, 2, 28, 6, 'rgba(0,0,0,.38)');
+      ppoly(g, [[-26, 0], [-18, -32], [0, -40], [18, -32], [26, 0]], '#1c1512');
+      ppoly(g, [[-24, -1], [-16, -30], [0, -38], [16, -30], [24, -1]], '#6a5b48');
+      ppoly(g, [[-24, -1], [-16, -30], [0, -38], [0, -1]], '#82715a');
+      ppoly(g, [[-6, -1], [0, -24], [6, -1]], '#1a120e');
+      pline(g, 0, -42, 0, -36, '#3a2414', 2); prect(g, 1, -42, 7, 4, '#8a2222'); break; }
+    case 'campfire': { pell(g, 0, 1, 13, 5, 'rgba(0,0,0,.45)');
+      for (let a = 0; a < 8; a++) { const ang = a * Math.PI / 4; pdisc(g, Math.cos(ang) * 9, Math.sin(ang) * 4, 2.6, '#4c4844'); pdisc(g, Math.cos(ang) * 9 - .5, Math.sin(ang) * 4 - .5, 1.4, '#7a746c'); }
+      pline(g, -6, 1, 6, -3, '#3a2212', 2); pline(g, -6, -3, 6, 1, '#3a2212', 2);
+      pell(g, 0, -4, 6, 7, '#ff6814'); pell(g, 0, -6, 4, 5, '#ffb830'); pell(g, 0, -7, 2, 3, '#fff4b0'); break; }
+    case 'obelisk': { sh(13, 4, 4);
+      ppoly(g, [[-10, 0], [-8, -56], [0, -68], [8, -56], [10, 0]], '#121218');
+      ppoly(g, [[-8, -1], [-6, -55], [0, -65], [6, -55], [8, -1]], '#3f444e');
+      ppoly(g, [[-8, -1], [-6, -55], [0, -65], [0, -1]], '#5a6270');
+      for (let y = -50; y <= -14; y += 9) prect(g, -2, y, 4, 3, '#68d0ff');
+      prect(g, -1, -54, 2, 42, 'rgba(120,220,255,.45)'); break; }
+    case 'banner': { sh(7, 2, 2);
+      prect(g, -1, -46, 2, 46, '#222026'); prect(g, -8, -42, 16, 2, '#5a4a2a');
+      ppoly(g, [[-7, -40], [7, -40], [7, -14], [0, -8], [-7, -14]], '#18080a');
+      ppoly(g, [[-6, -39], [6, -39], [6, -15], [0, -10], [-6, -15]], '#7c1a20');
+      prect(g, -1, -35, 2, 16, '#e8c25a'); prect(g, -4, -29, 8, 2, '#e8c25a'); break; }
+    case 'lighthouse': { pell(g, 10, 2, 34, 8, 'rgba(0,0,0,.48)');
+      ppoly(g, [[-24, 0], [-16, -92], [16, -92], [24, 0]], '#101218');
+      ppoly(g, [[-22, -1], [-14, -90], [14, -90], [22, -1]], '#3a4250');
+      ppoly(g, [[-22, -1], [-14, -90], [0, -90], [0, -1]], '#525e70');
+      for (let y = -82; y < 0; y += 9) prect(g, -18, y, 36, 1, '#1c222c');
+      prect(g, -19, -98, 38, 7, '#181e28'); prect(g, -17, -97, 34, 5, '#5a667a');
+      prect(g, -11, -116, 22, 18, '#141a24'); prect(g, -8, -114, 16, 14, '#58e0ff'); prect(g, -4, -112, 8, 10, '#e6ffff');
+      ppoly(g, [[-16, -116], [0, -126], [16, -116]], '#1a202c'); break; }
   }
 }
 // แหล่งแสงจากของตกแต่ง (คำนวณครั้งเดียว)
@@ -255,7 +357,7 @@ function worldLights() {
   if (MAP.lights) return MAP.lights; MAP.lights = [];
   for (const d of MAP.deco) { const L = DECO_LIGHT[d.k]; if (!L) continue; const gr = decoGround(d); let col = L[0];
     if (d.k === 'crystal') col = (CRYSTAL_COL[gr] || ['#9a4aff'])[0]; if (d.k === 'mushroom' && d.v <= .5) col = '#ff5a4a';
-    MAP.lights.push({ x: d.x, y: d.y - (d.k === 'lamp' ? 80 : d.k === 'crystal' ? 26 : 10), c: col, r: L[1], a: L[2], f: d.v * 9 }); }
+    MAP.lights.push({ x: d.x, y: d.y - (d.k === 'lighthouse' ? 215 : d.k === 'tower' ? 190 : d.k === 'gate' ? 96 : d.k === 'obelisk' ? 76 : d.k === 'lamp' ? 80 : d.k === 'crystal' ? 26 : 10), c: col, r: L[1], a: L[2], f: d.v * 9 }); }
   return MAP.lights;
 }
 
@@ -315,4 +417,15 @@ function drawMotes(Z, t) {
     const sx = ((m.x - cam.x * .15 * m.s) % W + W) % W, blink = Z.mote === 'firefly' ? Math.max(0, Math.sin(t * 2 * m.s + m.p)) : .7;
     if (blink < .05) continue; glow(ctx, C[0], sx, m.y, 7 * C[1] * m.s, .55 * blink); ctx.fillStyle = C[0]; ctx.globalAlpha = blink; ctx.fillRect(Math.round(sx), Math.round(m.y), 2, 2); ctx.globalAlpha = 1; }
   ctx.restore();
+}
+
+// ---------- วงเวทประจำลานบอสและจุดเกิด (New Gothic Map) ----------
+function drawMapCircles() {
+  if (!MAP || !MAP.circles) return;
+  for (const c of MAP.circles) {
+    const x = c.x - cam.x, y = c.y - cam.y;
+    if (x < -c.r - 40 || x > W + c.r + 40 || y < -c.r - 40 || y > H + c.r + 40) continue;
+    const pulse = .32 + Math.sin(G.t * 2 + c.x * .01) * .08;
+    if (typeof drawRuneCircle === 'function') drawRuneCircle(x, y, c.r * .78, c.col, pulse, G.t * .18);
+  }
 }

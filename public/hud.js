@@ -167,7 +167,7 @@ let _mmBase = null;
 function minimapBase() {
   if (_mmBase) return _mmBase; const c = mkCanvas(MW, MH), g = c.getContext('2d'), id = g.createImageData(MW, MH), d = id.data;
   for (let i = 0; i < MW * MH; i++) { const w = MAP.wat[i]; let col;
-    if (w === 2) col = [6, 5, 10]; else if (w === 1) col = MAP.g[i] === 'swamp' ? [30, 60, 44] : [26, 64, 110]; else if (w === 3) col = [200, 70, 20]; else if (MAP.road[i]) col = [150, 126, 90];
+    if (w === 2) col = [6, 5, 10]; else if (MAP.wall && MAP.wall[i]) col = MAP.wall[i] === 1 ? [115, 110, 126] : [80, 84, 96]; else if (MAP.bridge && MAP.bridge[i]) col = MAP.bridge[i] === 2 ? [150, 96, 84] : [178, 166, 144]; else if (w === 1) col = MAP.g[i] === 'swamp' ? [30, 60, 44] : [26, 64, 110]; else if (w === 3) col = [200, 70, 20]; else if (MAP.plaza && MAP.plaza[i]) col = MAP.plaza[i] === 2 ? [112, 118, 148] : [118, 110, 96]; else if (MAP.road[i]) col = [150, 126, 90];
     else { col = hexRgb((GX[MAP.g[i]] || GX.void).base[2]).map(v => Math.min(255, v * 1.5 + 8)); }
     const n = (hash2(i, 7) - .5) * 10; d[i * 4] = col[0] + n; d[i * 4 + 1] = col[1] + n; d[i * 4 + 2] = col[2] + n; d[i * 4 + 3] = 255; }
   g.putImageData(id, 0, 0);

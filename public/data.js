@@ -13,28 +13,31 @@ const RARITY = [
   { id: 3, name: 'ตำนาน', color: '#d98a3a', affix: [5, 6], mul: 4.5 },
 ];
 
-// ---- NPC (จาก npcs.json + พ่อค้าใหม่) ----
+// ---- จุดเกิดหลักกลางป้อมปราการ (New Gothic Map) ----
+const TOWN_SPAWN = { tx: 21, ty: 55 };
+
+// ---- NPC (คงข้อมูลเดิมครบ · ปรับพิกัดให้ตรงลานป้อมปราการใหม่) ----
 const NPCS = [
-  { id: 'lung_khram', name: 'ลุงคราม', role: 'ผู้เฝ้าประภาคาร · ภารกิจ', tx: 18, ty: 52, look: 'keeper',
+  { id: 'lung_khram', name: 'ลุงคราม', role: 'ผู้เฝ้าประภาคาร · ภารกิจ', tx: 21, ty: 50, look: 'keeper',
     lines: ['ถ้าเห็นไฟสามครั้งจากแนวหน้าผา…อย่าเพิ่งเดินตามไปล่ะ', 'หมอกคืนนี้หนากว่าทุกปี สัตว์ในป่ามันกระสับกระส่าย'] },
-  { id: 'mali', name: 'มะลิ', role: 'ช่างซ่อม · เจาะรู · ใส่รูน', tx: 25, ty: 56, look: 'mechanic',
+  { id: 'mali', name: 'มะลิ', role: 'ช่างซ่อม · เจาะรู · ใส่รูน', tx: 27, ty: 56, look: 'mechanic',
     lines: ['ของพังน่ะซ่อมได้…ถ้ายังเหลือชิ้นส่วนครบสักสามชิ้นนะ!', 'โดรนจิ๋วของฉันเจอแร่แถวสุสานด้วยล่ะ!'] },
-  { id: 'trader', name: 'นายโชติ', role: 'พ่อค้า · ซื้อขาย', tx: 14, ty: 58, look: 'trader',
+  { id: 'trader', name: 'นายโชติ', role: 'พ่อค้า · ซื้อขาย', tx: 15, ty: 58, look: 'trader',
     lines: ['ทองเท่านั้นที่ไม่โกหก…ยกเว้นตอนราคาตก', 'ราคาวัตถุดิบขึ้นลงตามหมอก มาดูบ่อย ๆ นะ'] },
 ];
 
-// ---- โซนแผนที่ (หน่วยไทล์) ----
+// ---- โซนแผนที่ใหม่ (หน่วยไทล์ · คงรหัสโซน 0-8, เลเวล, มอนสเตอร์, บอส และภารกิจเดิมครบ) ----
 const ZONES = [
-  { id: 0, name: 'หมู่บ้านประภาคารมืด', x: 6, y: 44, w: 26, h: 22, lv: [0, 0], ground: 'town', safe: true },
-  { id: 1, name: 'ทุ่งหินร้าง', x: 32, y: 36, w: 34, h: 38, lv: [1, 6], ground: 'field', mobs: ['slime', 'goblin', 'boar'], groups: 9, boss: 'boar' },
-  { id: 2, name: 'ป่ามอสสะอื้น', x: 66, y: 4, w: 46, h: 40, lv: [6, 14], ground: 'forest', mobs: ['moss_golem', 'moonfang_wolf', 'spider'], groups: 9, boss: 'moss_golem' },
-  { id: 3, name: 'หนองน้ำแม่หมอ', x: 66, y: 44, w: 46, h: 30, lv: [14, 22], ground: 'swamp', mobs: ['mire_oracle', 'swamp_treant', 'phantom_shroom'], groups: 9, boss: 'mire_oracle' },
-  { id: 4, name: 'สุสานเงาเหล็ก', x: 66, y: 74, w: 46, h: 32, lv: [22, 30], ground: 'grave', mobs: ['skeleton', 'undead_knight', 'iron_beetle'], groups: 9, boss: 'skeleton' },
-  { id: 5, name: 'ลานเถ้าเพลิง', x: 112, y: 4, w: 44, h: 50, lv: [30, 40], ground: 'ash', mobs: ['ember_slime', 'magma_hound', 'scrap_beetle'], groups: 9, boss: 'ember_slime' },
-  { id: 6, name: 'ชายฝั่งห้วงลึก', x: 112, y: 54, w: 44, h: 52, lv: [40, 50], ground: 'abyss', mobs: ['abyss_ray', 'moonfang_wolf', 'undead_knight'], groups: 9, boss: 'abyss_ray' },
-  // ดันเจี้ยนบอส (แยกจากแผนที่หลัก เข้าผ่านประตูมิติในหมู่บ้าน)
-  { id: 7, name: 'ซากวิหารผู้พิทักษ์', x: 4, y: 6, w: 26, h: 30, lv: [30, 36], ground: 'ruin', mobs: ['undead_knight', 'iron_beetle'], groups: 3, boss: 'ruin_golem', dungeon: true },
-  { id: 8, name: 'ห้วงเหวมังกร', x: 4, y: 72, w: 26, h: 32, lv: [46, 50], ground: 'chasm', mobs: ['magma_hound', 'phantom_shroom', 'undead_knight'], groups: 3, boss: 'abyssal_dragon', dungeon: true },
+  { id: 0, name: 'หมู่บ้านประภาคารมืด', x: 6, y: 40, w: 30, h: 30, lv: [0, 0], ground: 'town', safe: true },
+  { id: 1, name: 'ทุ่งหินร้าง', x: 36, y: 34, w: 34, h: 42, lv: [1, 6], ground: 'field', mobs: ['slime', 'goblin', 'boar'], groups: 9, boss: 'boar', bossPos: [53, 55] },
+  { id: 2, name: 'ป่ามอสสะอื้น', x: 36, y: 3, w: 76, h: 31, lv: [6, 14], ground: 'forest', mobs: ['moss_golem', 'moonfang_wolf', 'spider'], groups: 9, boss: 'moss_golem', bossPos: [96, 18] },
+  { id: 3, name: 'หนองน้ำแม่หมอ', x: 70, y: 34, w: 42, h: 42, lv: [14, 22], ground: 'swamp', mobs: ['mire_oracle', 'swamp_treant', 'phantom_shroom'], groups: 9, boss: 'mire_oracle', bossPos: [98, 54] },
+  { id: 4, name: 'สุสานเงาเหล็ก', x: 36, y: 76, w: 76, h: 31, lv: [22, 30], ground: 'grave', mobs: ['skeleton', 'undead_knight', 'iron_beetle'], groups: 9, boss: 'skeleton', bossPos: [98, 92] },
+  { id: 5, name: 'ลานเถ้าเพลิง', x: 112, y: 3, w: 45, h: 50, lv: [30, 40], ground: 'ash', mobs: ['ember_slime', 'magma_hound', 'scrap_beetle'], groups: 9, boss: 'ember_slime', bossPos: [140, 24] },
+  { id: 6, name: 'ชายฝั่งห้วงลึก', x: 112, y: 53, w: 45, h: 54, lv: [40, 50], ground: 'abyss', mobs: ['abyss_ray', 'moonfang_wolf', 'undead_knight'], groups: 9, boss: 'abyss_ray', bossPos: [134, 86] },
+  // ดันเจี้ยนบอส (แยกจากแผนที่หลัก เข้าผ่านประตูมิติในป้อมปราการ)
+  { id: 7, name: 'ซากวิหารผู้พิทักษ์', x: 3, y: 4, w: 28, h: 30, lv: [30, 36], ground: 'ruin', mobs: ['undead_knight', 'iron_beetle'], groups: 3, boss: 'ruin_golem', dungeon: true, bossPos: [17, 16] },
+  { id: 8, name: 'ห้วงเหวมังกร', x: 3, y: 74, w: 28, h: 32, lv: [46, 50], ground: 'chasm', mobs: ['magma_hound', 'phantom_shroom', 'undead_knight'], groups: 3, boss: 'abyssal_dragon', dungeon: true, bossPos: [17, 92] },
 ];
 
 // ---- มอนสเตอร์ (monsters.json + ภาพอ้างอิง) ----
@@ -62,10 +65,10 @@ const MON = {
 const BOSS_TITLE = { boar: 'ราชาเขี้ยวหัก', moss_golem: 'ผู้พิทักษ์ป่ามอส', mire_oracle: 'แม่หมอใหญ่แห่งหมอก', skeleton: 'แม่ทัพกระดูกสนิม', ember_slime: 'หัวใจเถ้าถ่าน', abyss_ray: 'เงาห้วงลึกโบราณ', ruin_golem: 'โกเลมยักษ์ผู้พิทักษ์ซากโบราณ', abyssal_dragon: 'มังกรแห่งห้วงเหว' };
 // ประตูมิติ (หน่วยไทล์) — คู่ทางเข้า/ทางออกของดันเจี้ยน
 const PORTALS = [
-  { name: 'ประตูซากวิหาร', x: 9, y: 47.5, to: [17, 31], lv: 28, color: '#5ab8ff' },
-  { name: 'กลับหมู่บ้าน', x: 17, y: 34.5, to: [11.5, 48] , color: '#e8d090' },
-  { name: 'ประตูห้วงเหว', x: 9, y: 63.5, to: [17, 77.5], lv: 44, color: '#c050ff' },
-  { name: 'กลับหมู่บ้าน', x: 17, y: 74, to: [11.5, 63.5], color: '#e8d090' },
+  { name: 'ประตูซากวิหาร', x: 12, y: 45.5, to: [17, 29], lv: 28, color: '#5ab8ff' },
+  { name: 'กลับหมู่บ้าน', x: 17, y: 31.5, to: [14.5, 46], color: '#e8d090' },
+  { name: 'ประตูห้วงเหว', x: 12, y: 64.5, to: [17, 79], lv: 44, color: '#c050ff' },
+  { name: 'กลับหมู่บ้าน', x: 17, y: 76.5, to: [14.5, 64], color: '#e8d090' },
 ];
 const PORTAL_OF = { 7: [0, 1], 8: [2, 3] }; // โซน → [ทางเข้า, ทางออก]
 
