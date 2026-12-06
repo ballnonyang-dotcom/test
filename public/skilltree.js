@@ -126,7 +126,11 @@ const _stShow = UI.show; UI.show = function (id, title) { $('#panel').classList.
 // ---------- พรีวิวแอนิเมชันสกิล (ใช้สไปรต์ PNG ของฮีโร่ มอนสเตอร์ และเอฟเฟกต์ pixelfx) ----------
 const ST_PV = { id: null, t0: 0, flash: 0 };
 function stFx(c, kind, el, x, y, k, s, rot) {
-  if (!ICON_ELS.includes(el)) el = 'arcane'; const name = kind + '_' + el, M = SPR.fxm && SPR.fxm[name], im = fxImg(name);
+  if (!ICON_ELS.includes(el)) el = 'arcane';
+  if (typeof FXP !== 'undefined' && FXP.ready()) { // เอนจิน Free Game VFX (วาดตามเวลา k) — กระสุนวนลูปตามนาฬิกา
+    if (k < 0 || k > 1) return; if (kind === 'proj') { FXP.proj(c, x, y, { el, r: 13 * s, vx: Math.cos(rot || 0), vy: Math.sin(rot || 0), x }, performance.now() / 1000); return; }
+    FXP.at(c, kind, el, kind === 'slash' ? x - 46 * s : x, y, k, { s: kind === 'hit' ? s * .9 : s, seed: 3.1 }); return; }
+ const name = kind + '_' + el, M = SPR.fxm && SPR.fxm[name], im = fxImg(name);
   if (!M || !ready(im) || k < 0 || k > 1) return; const i = kind === 'proj' ? Math.floor(performance.now() / 70) % M.n : Math.min(M.n - 1, Math.floor(k * M.n));
   c.save(); c.translate(x, y); if (rot) c.rotate(rot); c.scale(s, s); c.globalCompositeOperation = 'lighter'; c.globalAlpha = k > .85 ? (1 - k) / .15 : 1;
   c.drawImage(im, i * M.w, 0, M.w, M.h, -M.px, -M.py, M.w, M.h); c.restore();

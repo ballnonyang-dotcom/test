@@ -46,7 +46,7 @@ function drawItemSheet(c, it, cx, cy, size) {
 }
 function fxImg(name) { if (!SPR.fx[name]) SPR.fx[name] = img('fx/' + name + '.png'); return SPR.fx[name]; }
 // โหลดเอฟเฟกต์ที่ใช้บ่อยล่วงหน้า
-function preloadFx(els) { for (const el of els) for (const k of ['proj', 'burst', 'slash', 'hit']) fxImg(k + '_' + el); }
+function preloadFx(els) { if (typeof FXP !== 'undefined' && FXP.ready()) return; for (const el of els) for (const k of ['proj', 'burst', 'slash', 'hit']) fxImg(k + '_' + el); }
 
 // เฟรมจากเวลา (ลูป) หรือจากความคืบหน้า 0..1 (ครั้งเดียว)
 function frameOf(st, fps, seed) { return st.k != null ? Math.min(5, Math.floor(clamp(st.k, 0, .999) * 6)) : Math.floor(G.t * fps + (seed || 0)) % 6; }
@@ -116,7 +116,7 @@ function drawMonSheet(m, st) {
 function playFx(kind, el, x, y, o = {}) {
   if (!ICON_ELS.includes(el)) el = 'arcane';
   if (o.net) netFx(kind, el, x, y, o);
-  const name = kind + '_' + el; fxImg(name);
+  const name = kind + '_' + el; if (!(typeof FXP !== 'undefined' && FXP.ready())) fxImg(name);
   const life = o.dur || { proj: .6, burst: .55, nova: .7, slash: .26, heal: .8, buff: .9, pillar: .9, hit: .25 }[kind];
   G.sfx.push({ name, x, y, t: 0, life, s: o.s || 1, rot: o.rot || 0, flip: o.flip || 0, follow: o.follow || null, add: o.add !== false });
   if (o.shake) G.shake = Math.max(G.shake || 0, o.shake);

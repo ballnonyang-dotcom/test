@@ -15,11 +15,11 @@ VFX.burst = (x, y, c, n, o = {}) => { // ประกายพุ่งออก
     vpart({ k: 'debris', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, g: 520, drag: .5, life: .6 + Math.random() * .5, s: 2 + (Math.random() * 2 | 0), c: shadeHex(c, -.35), floor: y + 14 + Math.random() * 14 }); }
 };
 VFX.hit = (x, y, c, n) => {
-  if (typeof FX3D !== 'undefined' && FX3D.active) FX3D.spawn('hit', x, y, { c, s: 1 });
-  vpart({ k: 'flash', x, y, life: .12, s: 26, c }); VFX.burst(x, y, c, n || 6, { speed: 160 });
+  if (typeof FXP !== 'undefined' && FXP.ready()) FXP.spawn('hit', x, y, { c, s: .8 }); else vpart({ k: 'flash', x, y, life: .12, s: 26, c });
+  VFX.burst(x, y, c, n || 6, { speed: 160 });
 };
 VFX.explode = (x, y, c, r) => { // แสงวาบ + คลื่นกระแทก + ควัน + ประกาย
-  vpart({ k: 'flash', x, y, life: .2, s: r * 1.3, c }); vpart({ k: 'ring', x, y, life: .45, s: r, c }); if (VIS.q >= 1) vpart({ k: 'ring', x, y, life: .3, s: r * .6, c: '#ffffff' });
+  if (!(typeof FXP !== 'undefined' && FXP.ready())) { vpart({ k: 'flash', x, y, life: .2, s: r * 1.3, c }); vpart({ k: 'ring', x, y, life: .45, s: r, c }); if (VIS.q >= 1) vpart({ k: 'ring', x, y, life: .3, s: r * .6, c: '#ffffff' }); }
   VFX.burst(x, y - 6, c, 14 + r / 8, { speed: 200 + r });
   if (VIS.q >= 1) for (let i = 0; i < 6 + r / 20; i++) { const a = Math.random() * 6.28, d = Math.random() * r * .5;
     vpart({ k: 'smoke', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * .5, vx: Math.cos(a) * 20, vy: -20 - Math.random() * 30, drag: 1, life: .8 + Math.random() * .6, s: 14 + Math.random() * 16, c: '#141018' }); }
@@ -90,14 +90,17 @@ function drawGameFx() {
       ctx.globalAlpha = .7; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, f.r * k, f.r * .45 * k, 0, 0, 7); ctx.stroke(); ctx.restore();
       if (VIS.q >= 1) drawRuneCircle(x, y, f.r * .95, f.c, .25 + k * .3, G.t * 1.5);
     } else if (f.k === 'boom') { if (!f._v) { f._v = 1; VFX.explode(f.x, f.y, f.c, f.r); }
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, f.c, x, y, f.r * (1 + k * .4), (1 - k) * .9); ctx.restore();
+      if (typeof FXP !== 'undefined' && FXP.ready()) FXP.at(ctx, 'burst', f.c, x, y + 6, k, { s: f.r / 90, life: f.life, seed: f.x * .01 });
+      else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, f.c, x, y, f.r * (1 + k * .4), (1 - k) * .9); ctx.restore(); }
+    } else if (f.k === 'ring' && typeof FXP !== 'undefined' && FXP.ready()) { FXP.at(ctx, 'nova', f.c, x, y, k, { s: .55, life: f.life, seed: f.x * .01 });
+    } else if (f.k === 'slash' && typeof FXP !== 'undefined' && FXP.ready()) { FXP.at(ctx, 'slash', f.c, x, y, k, { s: .8, rot: f.a || 0, life: f.life, seed: f.x * .01 });
     } else if (f.k === 'ring') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.c; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, 20 + k * 60, 8 + k * 26, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = (1 - k) * .35; ctx.lineWidth = 10; ctx.stroke(); ctx.restore();
     } else if (f.k === 'slash') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.c; ctx.lineCap = 'round';
       for (const [w, a] of [[12, .3], [5, 1], [2, 1]]) { ctx.globalAlpha = (1 - k) * a; ctx.lineWidth = w; if (w === 2) ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 46, f.a - 1.1 + k, f.a + 1.1 - k * .5); ctx.stroke(); } ctx.restore();
     } else if (f.k === 'spark') { ctx.fillStyle = f.c; ctx.globalAlpha = 1 - k; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.globalAlpha = 1; } }
 }
 function drawProjectiles() {
-  if (typeof FX3D !== 'undefined' && FX3D.active) return;
+  if (typeof FXP !== 'undefined' && FXP.ready()) { for (const b of G.proj) FXP.proj(ctx, b.x - cam.x, b.y - cam.y, b, G.t); return; }
   for (const b of G.proj) { const x = b.x - cam.x, y = b.y - cam.y, c = EL_COLOR[b.el] || '#c8f';
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, c, x, y, (b.r || 8) * 3.2, .55); ctx.restore();
     if (drawProjSheet(b)) continue;

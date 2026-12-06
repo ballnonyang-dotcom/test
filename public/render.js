@@ -5,7 +5,7 @@ const HUD_H = 118;
 function initRender() {
   cv = document.getElementById('cv'); ctx = cv.getContext('2d', { alpha: false }); ctx.imageSmoothingEnabled = false;
   light = document.createElement('canvas'); light.width = W / 2; light.height = H / 2; lctx = light.getContext('2d');
-  if (typeof FX3D !== 'undefined') FX3D.init(); // แผนที่แสงครึ่งความละเอียด ลดงานเติมพิกเซล 4 เท่า
+  if (typeof FXP !== 'undefined') FXP.load(); // เท็กซ์เจอร์เอฟเฟกต์ชุด Free Game VFX
 }
 // ป้ายข้อความมีขอบ (อ่านง่ายบนพื้นทุกสี)
 function label(text, x, y, col, font, c) { c = c || ctx; c.font = font || '13px Pridi, serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,4,8,.9)'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
@@ -50,8 +50,8 @@ function render() {
   // แสง → เอฟเฟกต์เรืองแสงทับบนชั้นแสง เพื่อให้สว่างจริง
   drawLighting();
   drawVFX(false); drawGameFx(); drawProjectiles();
-  if (typeof FX3D !== 'undefined' && FX3D.active) FX3D.render(ctx);
-  else drawSfx();
+  if (typeof FXP !== 'undefined' && FXP.ready()) FXP.drawSfx(ctx, cam.x, cam.y);
+  else drawSfx(); // เท็กซ์เจอร์ยังโหลดไม่เสร็จ/โหลดไม่ได้ → ใช้สไปรต์ pixelfx เดิมสำรอง
   drawVFX(true);
   drawAtmosphere(); drawGrade();
   drawDamageNumbers();
