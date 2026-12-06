@@ -225,5 +225,18 @@ function drawBossBar(m) {
   // ตราหัวกะโหลก + เลเวล
   const ex = x - 34, ey = y + 9; ctx.fillStyle = '#0a0604'; ctx.beginPath(); ctx.arc(ex, ey, 22, 0, 7); ctx.fill(); ctx.strokeStyle = m.boss ? GOLD[1] : m.elite ? '#6a9aff' : GOLD[2]; ctx.lineWidth = 3; ctx.stroke();
   drawSkull(ex, ey - 2, 16, m.boss ? '#ffcf8a' : '#d8d0c0'); label('Lv' + m.lv, ex, ey + 18, '#ffe9a0', 'bold 10px Pridi');
-  label(m.name + (m.boss ? '  ·  บอส' : m.elite ? '  ·  อีลีท' : ''), x + w / 2, y + 14, m.boss ? '#ffd08a' : m.elite ? '#a8c8ff' : '#f0e4c8', '14px "Cinzel", Pridi, serif');
+  const monEl = m.el || (MON[m.type] && MON[m.type].el) || 'normal';
+  const ei = typeof elemInfo === 'function' ? elemInfo(monEl) : null;
+  label((ei && ei.id !== 'normal' ? ei.ic + ' ' : '') + m.name + (m.boss ? '  ·  บอส' : m.elite ? '  ·  อีลีท' : ''), x + w / 2, y + 14, m.boss ? '#ffd08a' : m.elite ? '#a8c8ff' : '#f0e4c8', '14px "Cinzel", Pridi, serif');
+  // ป้ายธาตุและจุดอ่อนด้านล่างแถบเลือดมอนสเตอร์
+  if (ei && ei.id !== 'normal') {
+    const wks = typeof elemWeakAgainst === 'function' ? elemWeakAgainst(ei.id) : [];
+    const wkTxt = wks.length ? '  ·  แพ้: ' + wks.map(q => elemInfo(q).ic + elemInfo(q).en).join(' ') + ' (150%)' : '';
+    const txt = 'ธาตุ ' + ei.ic + ' ' + ei.en + ' (' + ei.th + ')' + wkTxt;
+    ctx.font = '11px Pridi, serif';
+    const tw = Math.max(150, ctx.measureText(txt).width + 20);
+    ctx.fillStyle = 'rgba(10,7,8,.82)'; ctx.fillRect(x + w / 2 - tw / 2, y + 27, tw, 17);
+    ctx.strokeStyle = rgba(ei.color, .65); ctx.lineWidth = 1; ctx.strokeRect(x + w / 2 - tw / 2 + .5, y + 27.5, tw - 1, 16);
+    label(txt, x + w / 2, y + 39, ei.color, '11px Pridi, serif');
+  }
 }

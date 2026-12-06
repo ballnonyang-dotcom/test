@@ -9,7 +9,26 @@ function newPlayer(name, look) {
   const t = ZONES[0];
   return { name, look, cls: 'novice', lv: 1, xp: 0, jlv: 1, jxp: 0, x: TOWN_SPAWN.tx * TILE, y: TOWN_SPAWN.ty * TILE, dir: 1, str: 6, dex: 5, agi: 5, int: 5, vit: 6, statPts: 0, skillPts: 1,
     skills: { n1: 1 }, rand: [], hotbar: ['n1', null, null, null, null, null, null, null, null, null, null, null], equip: {}, inv: [], gold: 100, shards: 0, diamond: 0, bagSize: 48,
-    quest: { idx: 0, prog: 0, done: [] }, kills: {}, buffs: [], cds: {}, hp: 1, mp: 1, auto: { on: false, mode: 'quest', potHp: 35, potMp: 20, range: 0, anchor: null, autoStat: false }, potSlot: ['hp1', 'mp1'] };
+    quest: { idx: 0, prog: 0, done: [] }, kills: {}, buffs: [], cds: {}, hp: 1, mp: 1,
+    auto: { on: false, mode: 'quest', potHp: 35, potMp: 20, range: 0, anchor: null, autoStat: false, lootRange: 10, lootOrder: 'attack_first', useBuffs: true, useAttacks: true, skills: {} },
+    potSlot: ['hp1', 'mp1'] };
+}
+function ensureAutoConfig(p) {
+  if (!p) return null;
+  if (!p.auto || typeof p.auto !== 'object') p.auto = {};
+  const a = p.auto;
+  if (a.on == null) a.on = false;
+  if (!a.mode) a.mode = 'quest';
+  if (a.potHp == null) a.potHp = 35;
+  if (a.potMp == null) a.potMp = 20;
+  if (a.range == null) a.range = 0;
+  if (a.autoStat == null) a.autoStat = false;
+  if (a.lootRange == null) a.lootRange = 10;
+  if (a.lootOrder !== 'loot_first' && a.lootOrder !== 'attack_first') a.lootOrder = 'attack_first';
+  if (a.useBuffs == null) a.useBuffs = true;
+  if (a.useAttacks == null) a.useAttacks = true;
+  if (!a.skills || typeof a.skills !== 'object') a.skills = {};
+  return a;
 }
 function newGame(name, look) {
   const p = newPlayer(name, look);
@@ -143,7 +162,7 @@ function makeMon(type, lv, home, grp, boss) {
   const hp = Math.round((28 + lv * 20 + lv * lv * 1.1) * M.hp * mult);
   return { type, lv, boss, elite, x: home.x + rnd(-50, 50), y: home.y + rnd(-50, 50), home, grp, hp, maxHp: hp, atk: (3 + lv * 2.2 + lv * lv * .03) * M.atk * (boss ? (M.dboss ? 1.3 : 1.15) : elite ? 1.3 : 1),
     def: lv * 1.6, spd: M.spd * (elite ? 1.15 : 1), range: M.range * (boss ? 1.3 : 1), ranged: M.ranged, cd: 0, state: 'idle', wt: 0, wx: home.x, wy: home.y, anim: Math.random() * 4, slow: 0, dot: 0, hit: 0, alive: true,
-    name: boss ? BOSS_TITLE[type] : (elite ? 'สุดยอด' : '') + M.name };
+    el: M.el || 'normal', name: boss ? BOSS_TITLE[type] : (elite ? 'สุดยอด' : '') + M.name };
 }
 function respawnTick(dt) {
   for (const m of G.mons) if (!m.alive && !(m.boss && bossShared())) { m.rt -= dt; if (m.rt <= 0) { const nm = makeMon(m.type, m.lv, m.home, m.grp, m.boss); Object.assign(m, nm); } }
@@ -155,12 +174,16 @@ function dmgToMon(m, raw, el, opt) {
   if (!(opt && opt.noMiss)) { const eva = 30 + m.lv * 2 + (m.boss ? 15 : 0), hc = clamp(.8 + (ST.acc - eva) / 250, .55, .97); // ความแม่นยำ (DEX)
     if (Math.random() > hc) { floatText(m.x, m.y - 40, 'พลาด', '#9a9a9a'); if (m.state === 'idle') m.state = 'chase'; return; } }
   const s = ST; let crit = Math.random() * 100 < s.crit; let d = raw * (crit ? 1.9 : 1);
-  if (el === 'fire') d += s.fire; if (el === 'cold') d += s.cold;
-  d = Math.max(1, Math.round(d * 100 / (100 + m.def) * rnd(.9, 1.1)));
-  m.hp -= d; m.hit = .12; if (m.boss && bossShared()) netBossHit(m, d); VFX.hit(m.x, m.y - (m.boss ? 40 : 20), crit ? '#ffd84a' : EL_COLOR[el] || '#fff', crit ? 12 : 5); if (crit) G.shake = Math.max(G.shake || 0, 4); G.lastHit = G.t; if (m.state === 'idle') m.state = 'chase';
+  if (el === 'fire') d += s.fire; if (el === 'cold' || el === 'ice') d += s.cold;
+  const monEl = m.el || (MON[m.type] && MON[m.type].el) || 'normal';
+  const em = typeof elemDamageMod === 'function' ? elemDamageMod(el, monEl) : { mul: 1, kind: 'normal', tag: '', color: '#fff' };
+  d = Math.max(1, Math.round(d * em.mul * 100 / (100 + m.def) * rnd(.9, 1.1)));
+  m.hp -= d; m.hit = .12; if (m.boss && bossShared()) netBossHit(m, d); VFX.hit(m.x, m.y - (m.boss ? 40 : 20), crit ? '#ffd84a' : em.kind === 'weak' ? '#ffe45a' : EL_COLOR[el] || '#fff', crit || em.kind === 'weak' ? 12 : 5); if (crit) G.shake = Math.max(G.shake || 0, 4); G.lastHit = G.t; if (m.state === 'idle') m.state = 'chase';
   if (opt && opt.slow) m.slow = 2.5; if (opt && opt.dot) m.dot = 4;
   if (s.leech) G.p.hp = Math.min(s.maxHp, G.p.hp + d * s.leech / 100);
-  floatText(m.x, m.y - 40, fmt(d), crit ? '#ffd84a' : EL_COLOR[el] || '#fff', crit);
+  const dmgCol = crit ? '#ffd84a' : em.kind === 'weak' ? '#ffe45a' : em.kind === 'resist' ? '#8ea8cc' : em.kind === 'same' ? '#c8c0b0' : (EL_COLOR[el] || '#fff');
+  floatText(m.x, m.y - 40, fmt(d) + (em.kind === 'weak' ? '▲' : em.kind === 'resist' ? '▼' : ''), dmgCol, crit || em.kind === 'weak');
+  if (em.tag) floatText(m.x, m.y - 60, em.tag, em.color, false);
   for (const n of G.mons) if (n.alive && n.grp === m.grp && n.state === 'idle') n.state = 'chase'; // ฝูงช่วยกัน
   if (m.hp <= 0) { if (m.boss && bossShared()) m.hp = 1; else killMon(m); }
 }
@@ -190,7 +213,7 @@ function killMon(m) {
 }
 function drop(m, it) { G.drops.push({ x: m.x + rnd(-36, 36), y: m.y + rnd(-26, 26), it, t: 0, life: 90 }); }
 function pickupTick(dt) {
-  const p = G.p, rad = p.auto.on ? 150 : 46;
+  const p = G.p, rad = p.auto.on ? 58 : 46;
   for (let i = G.drops.length - 1; i >= 0; i--) { const d = G.drops[i]; d.t += dt; d.life -= dt;
     if (d.life <= 0) { G.drops.splice(i, 1); continue; }
     const dd = dist(d, p); if (dd < rad) { if (dd > 30) { d.x += (p.x - d.x) * dt * 6; d.y += (p.y - d.y) * dt * 6; continue; }

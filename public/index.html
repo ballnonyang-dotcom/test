@@ -253,6 +253,69 @@ button.wide { width:100%; font-size:13px; }
 .pform .field input { width:100%; box-sizing:border-box; text-align:left; font-size:16px; padding:8px 12px; }
 .pfoot { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #2e241a; padding-top:10px; font-size:12.5px; color:var(--mut); }
 
+
+/* ===== หน้าต่าง Auto Play ใหม่ + ตารางแพ้ธาตุ ===== */
+.panel.auto-open { width:980px; max-height:630px; }
+.ap-wrap { display:flex; flex-direction:column; gap:10px; }
+.ap-bar { display:flex; align-items:center; gap:12px; padding:8px 12px; background:linear-gradient(#1e1812,#0e0b08); border:1px solid #5a4420; flex-wrap:wrap; }
+.ap-start { min-width:165px; }
+.ap-start.on { background:linear-gradient(#6a1d18,#3a0f0c); border-color:#ff6a5a; color:#ffd8d0; box-shadow:0 0 12px rgba(255,90,74,.28); }
+.ap-status { display:flex; align-items:center; gap:9px; flex:1; min-width:200px; }
+.ap-status b { display:block; font-size:14px; color:#f0dca8; line-height:1.2; }
+.ap-status small { display:block; font-size:12px; color:var(--mut); }
+.ap-dot { width:10px; height:10px; border-radius:50%; background:#5a4f42; flex:none; }
+.ap-dot.on { background:#5aff7a; box-shadow:0 0 10px #5aff7a; }
+.ap-tabs { display:flex; gap:6px; margin-left:auto; }
+.ap-tabs button { padding:6px 12px; font-size:13px; }
+.ap-tabs button.on { background:linear-gradient(#5a4220,#2e2210); border-color:var(--gold); color:#fff2c6; }
+.ap-grid { display:grid; grid-template-columns:1fr 1.15fr; gap:12px; align-items:start; }
+.ap-col { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.ap-card { background:linear-gradient(#171310,#0e0b09); border:1px solid #3c3022; padding:10px 12px; }
+.ap-card h4 { margin:0 0 8px; font-family:var(--display); font-size:14px; color:#e6cc92; letter-spacing:.04em; }
+.ap-modes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.ap-modes .mode { padding:7px 8px; font-size:13px; }
+.ap-modes .mode small { font-size:11px; line-height:1.25; }
+.ap-order { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:10px; }
+.ap-ord { display:flex; flex-direction:column; text-align:left; gap:2px; padding:8px 10px; background:linear-gradient(#241c16,#130f0c); border:1px solid #4a3a28; }
+.ap-ord small { font-size:11px; color:var(--mut); }
+.ap-ord.on { background:linear-gradient(#4c3818,#261b0b); border-color:var(--gold); box-shadow:inset 0 0 12px rgba(242,210,75,.14); }
+.ap-ord.on b { color:#ffe9a0; }
+.ap-sl { display:grid; grid-template-columns:155px 1fr 82px; align-items:center; gap:8px; margin:5px 0; font-size:13px; }
+.ap-sl b { text-align:right; color:#f2d24b; font-variant-numeric:tabular-nums; }
+.ap-sk-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+.ap-sk-head h4 { margin:0; }
+.ap-sk-acts { display:flex; gap:4px; align-items:center; }
+.ap-sk-list { display:flex; flex-direction:column; gap:5px; max-height:178px; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:#6a4a18 transparent; }
+.ap-sk { display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:8px; padding:5px 8px; text-align:left; background:linear-gradient(#211a14,#120e0b); border:1px solid #3c3024; }
+.ap-sk canvas { border:1px solid #5a4830; background:#090706; }
+.ap-sk.on { border-color:#b8862a; background:linear-gradient(#2e2214,#16100a); }
+.ap-sk.off { opacity:.52; }
+.ap-sk.muted { opacity:.38; }
+.ap-sk-info { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ap-sk-info b { font-size:13px; color:#f0e4c8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ap-sk-info b small { color:var(--mut); font-weight:400; margin-left:4px; }
+.ap-sk-sub { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11px; }
+.ap-mp { color:#8fa8ff; }
+.ap-adv { color:#ffd86a; }
+.ap-chk { font-size:11.5px; padding:2px 8px; border-radius:2px; border:1px solid #4a3d2e; background:#14100d; color:var(--mut); }
+.ap-sk.on .ap-chk { border-color:#5a9a4a; background:#163014; color:#8aff8a; font-weight:600; }
+.el-tag { display:inline-flex; align-items:center; gap:3px; padding:0 6px; border-radius:9px; font-size:11px; color:var(--ec); border:1px solid color-mix(in srgb, var(--ec) 55%, #2a2018); background:color-mix(in srgb, var(--ec) 12%, #0c0908); white-space:nowrap; }
+.ap-elem-rules { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.ap-elem-rules .er { padding:8px 10px; background:#14100d; border:1px solid #3c3022; text-align:center; }
+.ap-elem-rules .er b { display:block; font-size:13px; }
+.ap-elem-rules .er span { display:block; font-family:var(--display); font-size:20px; font-weight:700; margin:2px 0; }
+.ap-elem-rules .er small { display:block; font-size:11px; color:var(--mut); }
+.ap-elem-rules .er.weak { border-color:#c89a2a; } .ap-elem-rules .er.weak span { color:#ffe45a; }
+.ap-elem-rules .er.norm span { color:#e8dcc0; }
+.ap-elem-rules .er.same span { color:#c0b8a8; }
+.ap-elem-rules .er.res { border-color:#4a648a; } .ap-elem-rules .er.res span { color:#8ea8cc; }
+.ap-cols { display:grid; grid-template-columns:1fr 1.2fr; gap:12px; align-items:start; }
+.el-tbl td, .el-tbl th { padding:5px 7px; font-size:13px; }
+.ap-mon-list { display:flex; flex-direction:column; gap:4px; max-height:318px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#6a4a18 transparent; }
+.ap-mon-row { display:grid; grid-template-columns:1.1fr auto 1fr; align-items:center; gap:8px; padding:4px 7px; background:#110d0a; border:1px solid #2a221a; font-size:12.5px; }
+.ap-mon-nm { color:#ece0c4; }
+.ap-mon-wk { text-align:right; color:#c8b890; font-size:11.5px; }
+
 </style>
 </head>
 <body>

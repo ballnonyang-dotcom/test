@@ -28,8 +28,9 @@ function render() {
       const gr = ctx.createLinearGradient(0, y - 90, 0, y); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, c); ctx.fillStyle = gr; ctx.fillRect(x - 5, y - 90, 10, 90); glow(ctx, c, x, y - 6, 22, .6); ctx.restore(); }
     softShadow(ctx, x, y + 2, 10, 3, .5); drawDropIcon(ctx, d.it, x, y);
     if (d.it.kind === 'gear' || d.it.kind === 'rune') { const nm = itemName(d.it); const w = ctx.measureText(nm).width + 10; ctx.fillStyle = 'rgba(8,6,4,.8)'; ctx.fillRect(x - w / 2, y - 28, w, 16); ctx.strokeStyle = rgba(itemColor(d.it), .6); ctx.strokeRect(x - w / 2 + .5, y - 27.5, w - 1, 15); ctx.fillStyle = itemColor(d.it); ctx.fillText(nm, x, y - 16); } }
-  // วงล่าออโต้
+  // วงล่าออโต้ + วงระยะเดินเก็บของ (แสดงขณะเปิดหน้าต่าง Auto Play)
   if (p.auto.on && typeof rangeOn === 'function' && rangeOn()) { const a = p.auto.anchor; ctx.save(); ctx.strokeStyle = 'rgba(255,216,138,.8)'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(a.x - cam.x, a.y - cam.y, p.auto.range * TILE, p.auto.range * TILE * .75, 0, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,216,138,.06)'; ctx.fill(); ctx.restore(); }
+  if (typeof UI !== 'undefined' && UI.open === 'auto' && p.auto && p.auto.lootRange > 0 && !p.dead) { const lr = p.auto.lootRange * TILE; ctx.save(); ctx.strokeStyle = 'rgba(122,255,154,.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.ellipse(p.x - cam.x, p.y - cam.y, lr, lr * .75, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   // เป้าหมายที่เลือก: วงสีแดงหมุนใต้เท้า
   const tg = G.target && G.target.alive ? G.target : null;
   if (tg) { const r = MON[tg.type].dboss ? 80 : tg.boss ? 44 : 24; ctx.save(); ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = 2; ctx.globalAlpha = .8; ctx.setLineDash([8, 6]); ctx.lineDashOffset = G.t * 30; ctx.beginPath(); ctx.ellipse(tg.x - cam.x, tg.y - cam.y, r, r * .4, 0, 0, 7); ctx.stroke(); ctx.restore(); }
@@ -81,17 +82,22 @@ function drawMon(m) {
   if (m.elite || m.boss) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, m.boss ? '#ff3020' : '#4a7aff', x0, y0, (D ? 110 : m.boss ? 60 : 32), .35 + Math.sin(G.t * 3) * .08); ctx.globalCompositeOperation = 'source-over'; }
   const box = drawMonSheet(m, monState(m));
   if (box) { if (m.slow > 0) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#8fd8ff', x0, y0 - 20, 30, .35); ctx.globalCompositeOperation = 'source-over'; }
-    if (m.hp < m.maxHp) monHpBar(m, x0, box.top); return; }
+    if (m.hp < m.maxHp || m === G.target || m === G.hover || m.boss) monHpBar(m, x0, box.top); return; }
   const spr = monSprite(m.type, (m.anim | 0) % 2, m.boss), sx = x0 - spr.width / 2, sy = y0 - spr.height + 8 - (m.atkA > 0 ? 4 : 0);
   ctx.drawImage(spr, sx, sy); if (m.hit > 0) { ctx.globalAlpha = .5; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(spr, sx, sy); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
-  if (m.hp < m.maxHp) monHpBar(m, x0, sy);
+  if (m.hp < m.maxHp || m === G.target || m === G.hover || m.boss) monHpBar(m, x0, sy);
 }
 function monHpBar(m, x, top) {
-  const w = m.boss ? (MON[m.type].dboss ? 120 : 80) : 40, y = top - 8, k = clamp(m.hp / m.maxHp, 0, 1);
-  m._hpLag = m._hpLag == null ? k : Math.max(k, m._hpLag - .6 / 60); // แถบขาวไล่ตามความเสียหาย
+  const w = m.boss ? (MON[m.type].dboss ? 120 : 80) : 42, y = top - 8, k = clamp(m.hp / m.maxHp, 0, 1);
+  m._hpLag = m._hpLag == null ? k : Math.max(k, m._hpLag - .6 / 60);
   ctx.fillStyle = 'rgba(6,3,3,.9)'; ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, 7); ctx.fillStyle = 'rgba(255,240,220,.7)'; ctx.fillRect(x - w / 2, y, w * m._hpLag, 3);
   const g = ctx.createLinearGradient(0, y, 0, y + 3); g.addColorStop(0, '#ff5a4a'); g.addColorStop(1, '#8a0e10'); ctx.fillStyle = g; ctx.fillRect(x - w / 2, y, w * k, 3);
   if (m.boss || m.elite) { ctx.strokeStyle = m.boss ? VIS.PAL.gold2 : '#5a7ad0'; ctx.lineWidth = 1; ctx.strokeRect(x - w / 2 - 1.5, y - 1.5, w + 3, 6); }
+  const monEl = m.el || (MON[m.type] && MON[m.type].el);
+  if (monEl && monEl !== 'normal' && typeof elemInfo === 'function') {
+    const ei = elemInfo(monEl);
+    label(ei.ic, x - w / 2 - 9, y + 5, ei.color, '11px Pridi, serif');
+  }
 }
 // ---------- แสง ----------
 let _vig = null, _moonTint = null;

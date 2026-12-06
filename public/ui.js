@@ -137,13 +137,140 @@ const PANELS = {
     else h += '<p class="gold">คุณทำภารกิจหลักครบทุกบทแล้ว</p>';
     h += `<h3>สำเร็จแล้ว (${p.quest.done.length}/${QUESTS.length})</h3><ul class="done">${p.quest.done.map(id => `<li>✓ ${QUESTS.find(x => x.id === id).name}</li>`).join('')}</ul>`;
     return h; },
-  auto() { const a = G.p.auto, md = [['quest', 'ทำภารกิจ', 'ไปตามภารกิจหลัก ล่า เก็บของ แล้วกลับมาส่งเอง'], ['fight', 'ต่อสู้', 'ล่ามอนในโซนที่เหมาะกับเลเวล'], ['explore', 'สำรวจ', 'เดินทั่วแผนที่ เก็บสมุนไพร สู้เมื่อเจอ']];
-    return `<div class="row gap"><button class="big ${a.on ? 'on' : ''}" data-act="autoOn">${a.on ? '■ หยุดออโต้' : '▶ เริ่มออโต้'}</button></div><h3>โหมด</h3><div class="modes">${md.map(m => `<button class="mode ${a.mode === m[0] ? 'on' : ''}" data-act="mode" data-m="${m[0]}"><b>${m[1]}</b><small>${m[2]}</small></button>`).join('')}</div>
-      <h3>ใช้ยาอัตโนมัติ</h3><label>ดื่มยาแดงเมื่อ HP ต่ำกว่า <input type="range" id="potHp" min="10" max="80" value="${a.potHp}" data-act="potHp"> <b>${a.potHp}%</b></label><br><label>ดื่มยาฟ้าเมื่อ MP ต่ำกว่า <input type="range" id="potMp" min="5" max="70" value="${a.potMp}" data-act="potMp"> <b>${a.potMp}%</b></label>
-      <h3>วงล่า (โหมดต่อสู้)</h3><label>รัศมีวงล่า <input type="range" id="autoRange" min="0" max="40" step="1" value="${a.range | 0}"> <b>${a.range > 0 ? a.range + ' ช่อง' : 'ไม่จำกัด'}</b></label>
-      <div class="row gap"><button data-act="setAnchor">📍 ปักจุดกลางวงตรงนี้</button><button data-act="clearAnchor">✕ ล้างจุด</button></div>
-      <p class="hint">${a.anchor ? 'จุดกลางวง: (' + Math.round(a.anchor.x / TILE) + ', ' + Math.round(a.anchor.y / TILE) + ') · ' : 'ยังไม่ได้ปักจุด · '}ออโต้จะตีเฉพาะมอนในวงนี้ ไม่มีมอนในวงจะกลับมารอที่จุดกลาง (ตั้ง 0 = ไม่จำกัด) · วงจะแสดงเป็นเส้นประบนแผนที่</p>
-      <p class="hint">ออโต้จะหยุดชั่วคราวเมื่อคุณกดเดินเอง · ถ้ายาแดงหมดและเลือดต่ำจะหนีกลับหมู่บ้าน · เก็บของอัตโนมัติในรัศมีกว้าง</p>`; },
+  auto() {
+    const p = G.p, a = typeof ensureAutoConfig === 'function' ? ensureAutoConfig(p) : p.auto;
+    const tab = UI.tab || 'main';
+    const md = [
+      ['quest', 'ทำภารกิจ', 'เดินตามภารกิจหลัก ล่า เก็บของ และส่งเอง'],
+      ['fight', 'ต่อสู้', 'ล่ามอนในโซนที่เหมาะกับเลเวลหรือในวงล่า'],
+      ['explore', 'สำรวจ', 'เดินทั่วแผนที่ เก็บสมุนไพร สู้เมื่อเจอ'],
+    ];
+    const learned = allSkills(p).filter(sk => (p.skills[sk.id] || 0) > 0);
+    const buffSkills = learned.filter(sk => isBuffSkill(sk));
+    const atkSkills = learned.filter(sk => isAttackSkill(sk));
+    const elBadge = (el) => {
+      const ei = elemInfo(el);
+      return `<span class="el-tag" style="--ec:${ei.color}">${ei.ic} ${ei.en}</span>`;
+    };
+    const skillCard = (sk, groupOn) => {
+      const on = isAutoSkillOn(p, sk.id), ei = elemInfo(sk.el), adv = elemStrongAgainst(sk.el);
+      const advTxt = adv.length ? 'ชนะ ' + adv.map(x => elemInfo(x).en).join('/') + ' 150%' : '';
+      return `<button type="button" class="ap-sk ${on ? 'on' : 'off'} ${groupOn ? '' : 'muted'}" data-act="autoSkillToggle" data-id="${sk.id}" title="${esc(sk.name)}">
+        <canvas width="32" height="32" data-sicon="${sk.id}"></canvas>
+        <span class="ap-sk-info">
+          <b>${esc(sk.name)} <small>Lv${p.skills[sk.id]}</small></b>
+          <span class="ap-sk-sub">${elBadge(sk.el)}<span class="ap-mp">${sk.mp} MP · ${sk.cd}ว</span>${advTxt ? `<span class="ap-adv">${advTxt}</span>` : ''}</span>
+        </span>
+        <span class="ap-chk">${on ? '✓ ใช้' : 'ปิด'}</span>
+      </button>`;
+    };
+
+    let h = `<div class="ap-wrap">
+      <div class="ap-bar">
+        <button class="big ap-start ${a.on ? 'on' : ''}" data-act="autoOn">${a.on ? '■ หยุดออโต้' : '▶ เริ่มออโต้'}</button>
+        <div class="ap-status">
+          <span class="ap-dot ${a.on ? 'on' : ''}"></span>
+          <div><b>${a.on ? 'กำลังทำงานอัตโนมัติ' : 'ออโต้ปิดอยู่'}</b><small>${esc(a.on && G.autoState ? G.autoState : 'กด T เพื่อเปิด/ปิดออโต้ได้ตลอดเวลา')}</small></div>
+        </div>
+        <div class="ap-tabs">
+          <button class="${tab === 'main' ? 'on' : ''}" data-act="tab" data-t="main">⚙ ตั้งค่า &amp; สกิล</button>
+          <button class="${tab === 'elem' ? 'on' : ''}" data-act="tab" data-t="elem">✦ ตารางแพ้ธาตุ</button>
+        </div>
+      </div>`;
+
+    if (tab === 'elem') {
+      const monKeys = Object.keys(MON);
+      h += `<div class="ap-elem-rules">
+        <div class="er weak"><b>แพ้ทาง</b><span>150%</span><small>โจมตีด้วยธาตุที่ได้เปรียบ</small></div>
+        <div class="er norm"><b>ธาตุปกติ</b><span>100%</span><small>ธาตุที่ไม่เกี่ยวข้องกัน</small></div>
+        <div class="er same"><b>ธาตุเดียวกัน</b><span>75%</span><small>โจมตีด้วยธาตุซ้ำกัน</small></div>
+        <div class="er res"><b>ต้านทาน</b><span>50%</span><small>โจมตีใส่ธาตุที่ชนะทางเรา</small></div>
+      </div>
+      <div class="ap-cols">
+        <div class="ap-card">
+          <h4>✦ ตารางแพ้ธาตุ (Element Advantage)</h4>
+          <table class="mk el-tbl">
+            <tr><th>ธาตุโจมตี</th><th></th><th>ธาตุที่ได้เปรียบ</th><th>Damage</th></tr>
+            ${ELEMENT_TABLE.map(r => {
+              const a1 = elemInfo(r.atk), d1 = elemInfo(r.def);
+              return `<tr><td>${elBadge(a1.id)} <small class="mut">${a1.th}</small></td><td class="mut">▶</td><td>${elBadge(d1.id)} <small class="mut">${d1.th}</small></td><td class="gold"><b>${r.pct}%</b></td></tr>`;
+            }).join('')}
+          </table>
+        </div>
+        <div class="ap-card">
+          <h4>👹 ธาตุของมอนสเตอร์ (${monKeys.length} ชนิด)</h4>
+          <div class="ap-mon-list">
+            ${monKeys.map(k => {
+              const M = MON[k], ei = elemInfo(M.el), weak = elemWeakAgainst(M.el);
+              return `<div class="ap-mon-row">
+                <span class="ap-mon-nm">${esc(M.name)}${M.dboss ? ' <small class="gold">บอส</small>' : ''}</span>
+                <span>${elBadge(ei.id)}</span>
+                <span class="ap-mon-wk">${weak.length ? 'แพ้ ' + weak.map(w => elBadge(w)).join(' ') : '<small class="mut">ปกติ 100%</small>'}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div></div>`;
+      return h;
+    }
+
+    h += `<div class="ap-grid">
+      <div class="ap-col">
+        <div class="ap-card">
+          <h4>โหมดการทำงาน</h4>
+          <div class="ap-modes">${md.map(m => `<button class="mode ${a.mode === m[0] ? 'on' : ''}" data-act="mode" data-m="${m[0]}"><b>${m[1]}</b><small>${m[2]}</small></button>`).join('')}</div>
+        </div>
+        <div class="ap-card">
+          <h4>การเก็บของและลำดับการต่อสู้</h4>
+          <div class="ap-order">
+            <button class="ap-ord ${a.lootOrder === 'loot_first' ? 'on' : ''}" data-act="lootOrder" data-o="loot_first">
+              <b>🎒 เก็บของก่อนตี</b><small>เห็นของดรอปในระยะจะเดินเก็บก่อน</small>
+            </button>
+            <button class="ap-ord ${a.lootOrder === 'attack_first' ? 'on' : ''}" data-act="lootOrder" data-o="attack_first">
+              <b>⚔ ตีก่อนค่อยเก็บของ</b><small>เคลียร์มอนรอบตัวก่อนแล้วค่อยเก็บ</small>
+            </button>
+          </div>
+          <label class="ap-sl"><span>ระยะเดินเก็บของ</span><input type="range" id="autoLootRange" min="0" max="25" step="1" value="${a.lootRange | 0}"><b>${a.lootRange > 0 ? a.lootRange + ' ช่อง' : 'เฉพาะใกล้ตัว'}</b></label>
+          <p class="hint">ตั้ง 0 ช่อง = ไม่เดินออกนอกเส้นทางไปเก็บ (ดูดเก็บเฉพาะของที่ตกใกล้ตัว)</p>
+        </div>
+        <div class="ap-card">
+          <h4>ใช้ยาอัตโนมัติ &amp; วงล่า</h4>
+          <label class="ap-sl"><span>ดื่มยาแดงเมื่อ HP &lt;</span><input type="range" id="potHp" min="10" max="80" value="${a.potHp}"><b>${a.potHp}%</b></label>
+          <label class="ap-sl"><span>ดื่มยาฟ้าเมื่อ MP &lt;</span><input type="range" id="potMp" min="5" max="70" value="${a.potMp}"><b>${a.potMp}%</b></label>
+          <label class="ap-sl"><span>รัศมีวงล่า (โหมดต่อสู้)</span><input type="range" id="autoRange" min="0" max="40" step="1" value="${a.range | 0}"><b>${a.range > 0 ? a.range + ' ช่อง' : 'ไม่จำกัด'}</b></label>
+          <div class="row gap" style="margin-top:6px"><button class="tiny" data-act="setAnchor">📍 ปักจุดกลางวงตรงนี้</button><button class="tiny" data-act="clearAnchor">✕ ล้างจุด</button><span class="hint" style="margin-left:auto">${a.anchor ? '(' + Math.round(a.anchor.x / TILE) + ', ' + Math.round(a.anchor.y / TILE) + ')' : 'ยังไม่ปักจุด'}</span></div>
+        </div>
+      </div>
+
+      <div class="ap-col">
+        <div class="ap-card">
+          <div class="ap-sk-head">
+            <h4>✨ สกิลบัฟ / ฟื้นฟู <small class="mut">(${buffSkills.filter(s => isAutoSkillOn(p, s.id)).length}/${buffSkills.length})</small></h4>
+            <div class="ap-sk-acts">
+              <button class="tiny ${a.useBuffs ? 'on' : ''}" data-act="autoBuffGroup">${a.useBuffs ? '✓ เปิดหมวดบัฟ' : '✗ ปิดหมวดบัฟ'}</button>
+              <button class="tiny" data-act="autoSkillAll" data-g="buff" data-v="1">ทั้งหมด</button>
+              <button class="tiny" data-act="autoSkillAll" data-g="buff" data-v="0">ล้าง</button>
+            </div>
+          </div>
+          <div class="ap-sk-list">${buffSkills.length ? buffSkills.map(sk => skillCard(sk, a.useBuffs)).join('') : '<p class="hint">ยังไม่มีสกิลบัฟหรือฟื้นฟูที่เรียนไว้</p>'}</div>
+        </div>
+
+        <div class="ap-card">
+          <div class="ap-sk-head">
+            <h4>⚔ สกิลโจมตี <small class="mut">(${atkSkills.filter(s => isAutoSkillOn(p, s.id)).length}/${atkSkills.length})</small></h4>
+            <div class="ap-sk-acts">
+              <button class="tiny ${a.useAttacks ? 'on' : ''}" data-act="autoAtkGroup">${a.useAttacks ? '✓ เปิดหมวดโจมตี' : '✗ ปิดหมวดโจมตี'}</button>
+              <button class="tiny" data-act="autoSkillAll" data-g="atk" data-v="1">ทั้งหมด</button>
+              <button class="tiny" data-act="autoSkillAll" data-g="atk" data-v="0">ล้าง</button>
+            </div>
+          </div>
+          <div class="ap-sk-list">${atkSkills.length ? atkSkills.map(sk => skillCard(sk, a.useAttacks)).join('') : '<p class="hint">ยังไม่มีสกิลโจมตีที่เรียนไว้ (จะใช้โจมตีปกติแทน)</p>'}</div>
+          <p class="hint" style="margin-top:6px">ออโต้จะเลือกใช้สกิลที่เปิดไว้ และให้ความสำคัญกับสกิลที่ชนะธาตุเป้าหมาย (150%) ก่อน</p>
+        </div>
+      </div>
+    </div></div>`;
+    return h;
+  },
   shop() { const p = G.p, tab = UI.tab || 'buy';
     let h = `<div class="tabs">${[['buy', 'ซื้อ'], ['sell', 'ขาย'], ['market', 'ราคาตลาด']].map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}<span class="money"><span class="gold">ทอง ${fmt(p.gold)}</span></span></div>`;
     if (tab === 'buy') h += `<p class="mut">สินค้าเปลี่ยนใหม่ใน ${Math.ceil(G.shopT)} วินาที · คลิกเพื่อซื้อ</p><div class="list">${G.shop.map((it, i) => `<div class="li" data-act="buy" data-i="${i}" data-tip="buy:${i}">${cell(it, 'buy', i)}<span style="color:${itemColor(it)}">${esc(itemName(it))}</span><b class="gold">${fmt(buyPrice(it))} ทอง</b></div>`).join('')}</div>`;
@@ -210,8 +337,14 @@ function onPanelClick(e) {
     case 'resetsk': if (p.shards >= 20) { p.shards -= 20; let t = 0; for (const k in p.skills) t += p.skills[k]; const keepRand = p.rand.map(r => r.id); p.skills = {}; keepRand.forEach(id => p.skills[id] = 1); p.skillPts += t - keepRand.length; p.hotbar = p.hotbar.map(x => keepRand.includes(x) ? x : null); } else UI.toast('เศษวิญญาณไม่พอ'); break;
     case 'setAnchor': p.auto.anchor = { x: p.x, y: p.y }; if (!(p.auto.range > 0)) p.auto.range = 12; break;
     case 'clearAnchor': p.auto.anchor = null; break;
-    case 'autoOn': G.dialog = null; p.auto.on = !p.auto.on; G.target = null; G.moveTo = null; break;
-    case 'mode': p.auto.mode = el.dataset.m; G.target = null; G.moveTo = null; break;
+    case 'autoOn': G.dialog = null; ensureAutoConfig(p); p.auto.on = !p.auto.on; G.target = null; G.moveTo = null; break;
+    case 'mode': ensureAutoConfig(p); p.auto.mode = el.dataset.m; G.target = null; G.moveTo = null; break;
+    case 'lootOrder': ensureAutoConfig(p); p.auto.lootOrder = el.dataset.o === 'loot_first' ? 'loot_first' : 'attack_first'; break;
+    case 'autoBuffGroup': ensureAutoConfig(p); p.auto.useBuffs = !p.auto.useBuffs; break;
+    case 'autoAtkGroup': ensureAutoConfig(p); p.auto.useAttacks = !p.auto.useAttacks; break;
+    case 'autoSkillToggle': { ensureAutoConfig(p); const id = el.dataset.id; if (id) p.auto.skills[id] = !isAutoSkillOn(p, id); break; }
+    case 'autoSkillAll': { ensureAutoConfig(p); const isB = el.dataset.g === 'buff', val = el.dataset.v === '1';
+      for (const sk of allSkills(p)) if ((p.skills[sk.id] || 0) > 0 && (isB ? isBuffSkill(sk) : isAttackSkill(sk))) p.auto.skills[sk.id] = val; break; }
     case 'tab': UI.tab = el.dataset.t; UI.sel = null; break;
     case 'buy': { const it = G.shop[i], pr = buyPrice(it); if (p.gold < pr) { UI.toast('ทองไม่พอ'); break; } const copy = it.kind === 'gear' ? it : { kind: it.kind, id: it.id, n: 1 }; if (!addItem(p, copy)) break; p.gold -= pr; if (!it.inf) G.shop.splice(i, 1); note('ซื้อ ' + itemName(copy) + ' ' + fmt(pr) + ' ทอง', '#f2d24b'); break; }
     case 'sell': { const it = p.inv[i]; if (!it) break; if (isQuestItem(it)) { UI.toast('ไอเทมเควสต์ขายไม่ได้'); break; } const n = e.shiftKey ? (it.n || 1) : 1, pr = sellPrice(it) * n; p.gold += pr; if (it.kind === 'gear' || it.n <= n) p.inv.splice(i, 1); else it.n -= n; note('ขายได้ ' + fmt(pr) + ' ทอง', '#f2d24b'); break; }
@@ -233,6 +366,6 @@ function onPanelClick(e) {
 function paintPortraits() { document.querySelectorAll('canvas[data-portrait]').forEach(c => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; const look = c.dataset.portrait, im = SPR.hero && (SPR.hero[look] || SPR.hero.novice);
     if (im && ready(im)) { const fw = im.naturalWidth / 6, fh = im.naturalHeight / 7, row = Math.max(0, HERO_A.indexOf('idle')); x.drawImage(im, 0, row * fh, fw, fh, 8, 6, 144, 176); } else { const k = LOOKS[look] ? look : 'novice'; x.drawImage(heroSprite(k, 0, 0, 0), 0, 0, 72, 78, 8, 20, 144, 156); } }); }
 function afterRender() { paintIcons(); paintPortraits(); document.querySelectorAll('canvas[data-sicon]').forEach(c => { const sk = getSkill(c.dataset.sicon) || (typeof stFind === 'function' && stFind(c.dataset.sicon)); if (sk) skillIcon(c.getContext('2d'), sk, 0, 0, c.width); }); document.querySelectorAll('canvas[data-npc]').forEach(c => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(heroSprite(c.dataset.npc, 0, 0, 0), 0, 0, 72, 78, 0, 0, 96, 104); }); }
-const _ref = UI.refresh; UI.refresh = function () { $('#panel').classList.toggle('inv-open', UI.open === 'inv'); const g = $('#invgrid'), st = g ? g.scrollTop : 0; _ref(); afterRender(); const g2 = $('#invgrid'); if (g2 && st) g2.scrollTop = st; };
+const _ref = UI.refresh; UI.refresh = function () { $('#panel').classList.toggle('inv-open', UI.open === 'inv'); $('#panel').classList.toggle('auto-open', UI.open === 'auto'); const g = $('#invgrid'), st = g ? g.scrollTop : 0; _ref(); afterRender(); const g2 = $('#invgrid'); if (g2 && st) g2.scrollTop = st; };
 
 function talkTo(n) { G.dialog = n; UI.show('talk', n.name); }

@@ -42,25 +42,25 @@ const ZONES = [
 
 // ---- มอนสเตอร์ (monsters.json + ภาพอ้างอิง) ----
 const MON = {
-  slime: { name: 'สไลม์', hp: .8, atk: .8, spd: 55, range: 34, drops: [['slime_gel', 'เจลสไลม์', .5]] },
-  goblin: { name: 'ก็อบลิน', hp: 1, atk: 1.1, spd: 80, range: 38, drops: [['goblin_ear', 'หูก็อบลิน', .45]] },
-  boar: { name: 'หมูป่าคลั่ง', hp: 1.3, atk: 1, spd: 95, range: 40, drops: [['boar_tusk', 'งาหมูป่า', .45]] },
-  skeleton: { name: 'โครงกระดูกทหาร', hp: 1.1, atk: 1.2, spd: 70, range: 42, drops: [['bone_dust', 'ผงกระดูก', .5]] },
-  spider: { name: 'แมงมุมยักษ์', hp: .9, atk: 1.3, spd: 105, range: 40, drops: [['spider_silk', 'ใยแมงมุม', .5]] },
-  moss_golem: { name: 'โกเลมหินมอส', hp: 2, atk: 1.2, spd: 45, range: 46, drops: [['mossy_stone', 'แก่นหินมอส', .45], ['ancient_root', 'รากไม้โบราณ', .25], ['forest_core', 'แก่นพิทักษ์ป่า', .05]] },
-  ember_slime: { name: 'สไลม์ถ่านเพลิง', hp: .9, atk: 1.4, spd: 90, range: 36, drops: [['ember_gel', 'เจลถ่านเพลิง', .5], ['charcoal_shard', 'เศษถ่านเวท', .2], ['flame_core', 'แก่นเพลิง', .04]] },
-  moonfang_wolf: { name: 'หมาป่าเขี้ยวจันทร์', hp: 1, atk: 1.3, spd: 120, range: 40, drops: [['moonfang_fang', 'เขี้ยวจันทร์', .4], ['silver_pelt', 'ขนสีเงิน', .22], ['lunar_essence', 'แก่นจันทรา', .06]] },
-  mire_oracle: { name: 'แม่หมอหนองน้ำ', hp: .85, atk: 1.5, spd: 60, range: 220, ranged: true, drops: [['bog_vial', 'น้ำค้างหนอง', .45], ['witchleaf', 'ใบบัวพยากรณ์', .2], ['mist_orb', 'ลูกแก้วหมอก', .05]] },
-  scrap_beetle: { name: 'ด้วงเศษเหล็ก', hp: 1.6, atk: 1.1, spd: 75, range: 40, drops: [['scrap_plate', 'แผ่นเกราะเศษเหล็ก', .5], ['gear_core', 'แกนเฟือง', .2], ['blue_spark', 'ประกายพลังสีฟ้า', .04]] },
+  slime: { name: 'สไลม์', el: 'water', hp: .8, atk: .8, spd: 55, range: 34, drops: [['slime_gel', 'เจลสไลม์', .5]] },
+  goblin: { name: 'ก็อบลิน', el: 'wind', hp: 1, atk: 1.1, spd: 80, range: 38, drops: [['goblin_ear', 'หูก็อบลิน', .45]] },
+  boar: { name: 'หมูป่าคลั่ง', el: 'earth', hp: 1.3, atk: 1, spd: 95, range: 40, drops: [['boar_tusk', 'งาหมูป่า', .45]] },
+  skeleton: { name: 'โครงกระดูกทหาร', el: 'dark', hp: 1.1, atk: 1.2, spd: 70, range: 42, drops: [['bone_dust', 'ผงกระดูก', .5]] },
+  spider: { name: 'แมงมุมยักษ์', el: 'poison', hp: .9, atk: 1.3, spd: 105, range: 40, drops: [['spider_silk', 'ใยแมงมุม', .5]] },
+  moss_golem: { name: 'โกเลมหินมอส', el: 'earth', hp: 2, atk: 1.2, spd: 45, range: 46, drops: [['mossy_stone', 'แก่นหินมอส', .45], ['ancient_root', 'รากไม้โบราณ', .25], ['forest_core', 'แก่นพิทักษ์ป่า', .05]] },
+  ember_slime: { name: 'สไลม์ถ่านเพลิง', el: 'fire', hp: .9, atk: 1.4, spd: 90, range: 36, drops: [['ember_gel', 'เจลถ่านเพลิง', .5], ['charcoal_shard', 'เศษถ่านเวท', .2], ['flame_core', 'แก่นเพลิง', .04]] },
+  moonfang_wolf: { name: 'หมาป่าเขี้ยวจันทร์', el: 'ice', hp: 1, atk: 1.3, spd: 120, range: 40, drops: [['moonfang_fang', 'เขี้ยวจันทร์', .4], ['silver_pelt', 'ขนสีเงิน', .22], ['lunar_essence', 'แก่นจันทรา', .06]] },
+  mire_oracle: { name: 'แม่หมอหนองน้ำ', el: 'poison', hp: .85, atk: 1.5, spd: 60, range: 220, ranged: true, drops: [['bog_vial', 'น้ำค้างหนอง', .45], ['witchleaf', 'ใบบัวพยากรณ์', .2], ['mist_orb', 'ลูกแก้วหมอก', .05]] },
+  scrap_beetle: { name: 'ด้วงเศษเหล็ก', el: 'lightning', hp: 1.6, atk: 1.1, spd: 75, range: 40, drops: [['scrap_plate', 'แผ่นเกราะเศษเหล็ก', .5], ['gear_core', 'แกนเฟือง', .2], ['blue_spark', 'ประกายพลังสีฟ้า', .04]] },
   // ---- มอนสเตอร์ชุดใหม่ (Dark Fantasy Bestiary · ภาพจาก Godot) ----
-  swamp_treant: { name: 'ปีศาจป่าหนองน้ำ', art: 'treant', hp: 1.8, atk: 1.1, spd: 50, range: 46, drops: [['rotten_bark', 'เปลือกไม้หนองเน่า', .45], ['bog_heart', 'หัวใจพฤกษาหนอง', .05]] },
-  magma_hound: { name: 'หมาป่าอสูรลาวา', art: 'hound', hp: 1.1, atk: 1.45, spd: 125, range: 42, drops: [['magma_fang', 'เขี้ยวลาวา', .45], ['molten_core', 'แก่นหลอมละลาย', .05]] },
-  undead_knight: { name: 'อัศวินอันเดด', art: 'knight', hp: 1.6, atk: 1.35, spd: 70, range: 48, drops: [['cursed_steel', 'เหล็กต้องสาป', .45], ['wraith_sigil', 'ตราวิญญาณ', .05]] },
-  phantom_shroom: { name: 'เห็ดปีศาจเรืองแสง', art: 'mushroom', hp: .9, atk: 1.4, spd: 50, range: 210, ranged: true, shot: 'arcane', drops: [['glow_spore', 'สปอร์เรืองแสง', .5], ['phantom_cap', 'หมวกเห็ดภูต', .06]] },
-  iron_beetle: { name: 'แมลงเกราะเหล็ก', art: 'beetle', hp: 2.2, atk: 1, spd: 65, range: 44, drops: [['iron_carapace', 'กระดองเหล็ก', .45], ['ember_horn', 'เขาเหล็กร้อน', .05]] },
-  ruin_golem: { name: 'โกเลมยักษ์', art: 'golem', hp: 2.6, atk: 1.25, spd: 48, range: 70, dboss: 1, fx: 'cold', drops: [['rune_stone', 'หินรูนโบราณ', .7], ['titan_core', 'แก่นไททัน', .25]] },
-  abyssal_dragon: { name: 'มังกรห้วงเหว', art: 'dragon', hp: 2.4, atk: 1.4, spd: 70, range: 80, dboss: 1, fx: 'fire', drops: [['dragon_scale', 'เกล็ดมังกรห้วงเหว', .7], ['dragon_heart', 'หัวใจมังกร', .25]] },
-  abyss_ray: { name: 'กระเบนเงาสมุทร', hp: 1.2, atk: 1.5, spd: 85, range: 200, ranged: true, drops: [['abyss_scale', 'เกล็ดสมุทรลึก', .4], ['glow_fin', 'ครีบเรืองแสง', .22], ['abyssal_pearl', 'ไข่มุกห้วงลึก', .05]] },
+  swamp_treant: { name: 'ปีศาจป่าหนองน้ำ', el: 'earth', art: 'treant', hp: 1.8, atk: 1.1, spd: 50, range: 46, drops: [['rotten_bark', 'เปลือกไม้หนองเน่า', .45], ['bog_heart', 'หัวใจพฤกษาหนอง', .05]] },
+  magma_hound: { name: 'หมาป่าอสูรลาวา', el: 'fire', art: 'hound', hp: 1.1, atk: 1.45, spd: 125, range: 42, drops: [['magma_fang', 'เขี้ยวลาวา', .45], ['molten_core', 'แก่นหลอมละลาย', .05]] },
+  undead_knight: { name: 'อัศวินอันเดด', el: 'dark', art: 'knight', hp: 1.6, atk: 1.35, spd: 70, range: 48, drops: [['cursed_steel', 'เหล็กต้องสาป', .45], ['wraith_sigil', 'ตราวิญญาณ', .05]] },
+  phantom_shroom: { name: 'เห็ดปีศาจเรืองแสง', el: 'poison', art: 'mushroom', hp: .9, atk: 1.4, spd: 50, range: 210, ranged: true, shot: 'arcane', drops: [['glow_spore', 'สปอร์เรืองแสง', .5], ['phantom_cap', 'หมวกเห็ดภูต', .06]] },
+  iron_beetle: { name: 'แมลงเกราะเหล็ก', el: 'lightning', art: 'beetle', hp: 2.2, atk: 1, spd: 65, range: 44, drops: [['iron_carapace', 'กระดองเหล็ก', .45], ['ember_horn', 'เขาเหล็กร้อน', .05]] },
+  ruin_golem: { name: 'โกเลมยักษ์', el: 'ice', art: 'golem', hp: 2.6, atk: 1.25, spd: 48, range: 70, dboss: 1, fx: 'cold', drops: [['rune_stone', 'หินรูนโบราณ', .7], ['titan_core', 'แก่นไททัน', .25]] },
+  abyssal_dragon: { name: 'มังกรห้วงเหว', el: 'dark', art: 'dragon', hp: 2.4, atk: 1.4, spd: 70, range: 80, dboss: 1, fx: 'fire', drops: [['dragon_scale', 'เกล็ดมังกรห้วงเหว', .7], ['dragon_heart', 'หัวใจมังกร', .25]] },
+  abyss_ray: { name: 'กระเบนเงาสมุทร', el: 'water', hp: 1.2, atk: 1.5, spd: 85, range: 200, ranged: true, drops: [['abyss_scale', 'เกล็ดสมุทรลึก', .4], ['glow_fin', 'ครีบเรืองแสง', .22], ['abyssal_pearl', 'ไข่มุกห้วงลึก', .05]] },
 };
 const BOSS_TITLE = { boar: 'ราชาเขี้ยวหัก', moss_golem: 'ผู้พิทักษ์ป่ามอส', mire_oracle: 'แม่หมอใหญ่แห่งหมอก', skeleton: 'แม่ทัพกระดูกสนิม', ember_slime: 'หัวใจเถ้าถ่าน', abyss_ray: 'เงาห้วงลึกโบราณ', ruin_golem: 'โกเลมยักษ์ผู้พิทักษ์ซากโบราณ', abyssal_dragon: 'มังกรแห่งห้วงเหว' };
 // ประตูมิติ (หน่วยไทล์) — คู่ทางเข้า/ทางออกของดันเจี้ยน
@@ -216,7 +216,84 @@ const CLASSES = {
   ] },
 };
 const SKILL_MAX = 10;
-const EL_COLOR = { phys: '#e8dcc0', fire: '#ff7a1f', cold: '#8fd8ff', bolt: '#c9b3ff', arcane: '#b24dff', holy: '#ffe07a', wind: '#7dffb0', shadow: '#7a5cff', blood: '#ff2a3a', poison: '#7ccf2c' };
+const EL_COLOR = {
+  phys: '#e8dcc0', normal: '#e8dcc0',
+  fire: '#ff7a1f',
+  cold: '#8fd8ff', ice: '#8fd8ff',
+  wind: '#7dffb0',
+  earth: '#d4a259',
+  bolt: '#c9b3ff', lightning: '#c9b3ff',
+  water: '#4aa8ff',
+  arcane: '#b24dff',
+  holy: '#ffe07a',
+  shadow: '#8f6cff', dark: '#8f6cff',
+  blood: '#ff2a3a',
+  poison: '#7ccf2c',
+};
+
+// ---- ระบบธาตุและตารางแพ้ธาตุ (Element System & Element Advantage) ----
+const ELEMENT_INFO = {
+  fire:      { id: 'fire',      en: 'Fire',      th: 'ไฟ',         ic: '🔥', color: '#ff7a1f' },
+  ice:       { id: 'ice',       en: 'Ice',       th: 'น้ำแข็ง',     ic: '❄',  color: '#8fd8ff' },
+  wind:      { id: 'wind',      en: 'Wind',      th: 'ลม',         ic: '🌪', color: '#7dffb0' },
+  earth:     { id: 'earth',     en: 'Earth',     th: 'ดิน',        ic: '🪨', color: '#d4a259' },
+  lightning: { id: 'lightning', en: 'Lightning', th: 'สายฟ้า',     ic: '⚡', color: '#c9b3ff' },
+  water:     { id: 'water',     en: 'Water',     th: 'น้ำ',        ic: '💧', color: '#4aa8ff' },
+  holy:      { id: 'holy',      en: 'Holy',      th: 'ศักดิ์สิทธิ์', ic: '✦',  color: '#ffe07a' },
+  dark:      { id: 'dark',      en: 'Dark',      th: 'มืด',        ic: '🌑', color: '#8f6cff' },
+  poison:    { id: 'poison',    en: 'Poison',    th: 'พิษ',        ic: '☠',  color: '#7ccf2c' },
+  normal:    { id: 'normal',    en: 'Normal',    th: 'ปกติ',       ic: '◈',  color: '#e8dcc0' },
+};
+const EL_ALIAS = {
+  fire: 'fire',
+  ice: 'ice', cold: 'ice',
+  wind: 'wind',
+  earth: 'earth',
+  lightning: 'lightning', bolt: 'lightning',
+  water: 'water',
+  holy: 'holy',
+  dark: 'dark', shadow: 'dark',
+  poison: 'poison',
+  phys: 'normal', arcane: 'normal', blood: 'normal', normal: 'normal',
+};
+const ELEMENT_ADV = {
+  fire:      ['ice'],
+  ice:       ['wind'],
+  wind:      ['earth'],
+  earth:     ['lightning'],
+  lightning: ['water'],
+  holy:      ['dark'],
+  dark:      ['holy'],
+  poison:    ['earth'],
+};
+const ELEMENT_TABLE = [
+  { atk: 'fire',      def: 'ice',       pct: 150 },
+  { atk: 'ice',       def: 'wind',      pct: 150 },
+  { atk: 'wind',      def: 'earth',     pct: 150 },
+  { atk: 'earth',     def: 'lightning', pct: 150 },
+  { atk: 'lightning', def: 'water',     pct: 150 },
+  { atk: 'holy',      def: 'dark',      pct: 150 },
+  { atk: 'dark',      def: 'holy',      pct: 150 },
+  { atk: 'poison',    def: 'earth',     pct: 150 },
+];
+function normElem(el) { return EL_ALIAS[el] || 'normal'; }
+function elemInfo(el) { return ELEMENT_INFO[normElem(el)] || ELEMENT_INFO.normal; }
+function elemWeakAgainst(defEl) {
+  const d = normElem(defEl);
+  return Object.keys(ELEMENT_ADV).filter(a => ELEMENT_ADV[a].includes(d));
+}
+function elemStrongAgainst(atkEl) {
+  return ELEMENT_ADV[normElem(atkEl)] || [];
+}
+// คำนวณตัวคูณความเสียหายตามธาตุ: แพ้ทาง 150% · ต้านทาน 50% · ธาตุเดียวกัน 75% · ปกติ 100%
+function elemDamageMod(atkEl, defEl) {
+  const a = normElem(atkEl), d = normElem(defEl);
+  if (a === 'normal' || d === 'normal') return { mul: 1, kind: 'normal', tag: '', color: '#e8dcc0' };
+  if (a === d) return { mul: 0.75, kind: 'same', tag: 'ธาตุเดียวกัน 75%', color: '#b8b0a0' };
+  if ((ELEMENT_ADV[a] || []).includes(d)) return { mul: 1.5, kind: 'weak', tag: 'แพ้ทาง! 150%', color: '#ffe45a' };
+  if ((ELEMENT_ADV[d] || []).includes(a)) return { mul: 0.5, kind: 'resist', tag: 'ต้านทาน 50%', color: '#8ea8cc' };
+  return { mul: 1, kind: 'normal', tag: '', color: '#e8dcc0' };
+}
 
 // สุ่มสร้างสกิลใหม่
 const RAND_EL = [['fire', 'เพลิง'], ['cold', 'หิมะ'], ['bolt', 'อสนี'], ['shadow', 'เงา'], ['holy', 'สุริยะ'], ['poison', 'พิษ'], ['blood', 'โลหิต']];

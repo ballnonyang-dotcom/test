@@ -14,7 +14,7 @@ const SKILL_TREE = {
 const ST_PATHS = ['novice', 'knight', 'ranger', 'mage', 'acolyte', 'sub', 'rand'];
 const ST_GLOW = { novice: '#e0a060', mage: '#a070ff', ranger: '#5fd06a', knight: '#ff3a48', acolyte: '#f0cf78', sub: '#d870ff', rand: '#ff9a3a' };
 const ST_W = 652, ST_H = 500, ST_DX = 185, ST_CX = 300, ST_Y0 = 58, ST_DY = 128; // ขนาดพื้นที่ต้นไม้
-const EL_TH = { phys: 'กายภาพ', fire: 'ไฟ', cold: 'น้ำแข็ง', bolt: 'สายฟ้า', arcane: 'อาร์เคน', holy: 'ศักดิ์สิทธิ์', shadow: 'เงา', poison: 'พิษ', wind: 'ลม', blood: 'โลหิต' };
+const EL_TH = { phys: 'กายภาพ', normal: 'ปกติ', fire: 'ไฟ', cold: 'น้ำแข็ง', ice: 'น้ำแข็ง', bolt: 'สายฟ้า', lightning: 'สายฟ้า', earth: 'ดิน', water: 'น้ำ', arcane: 'อาร์เคน', holy: 'ศักดิ์สิทธิ์', shadow: 'มืด', dark: 'มืด', poison: 'พิษ', wind: 'ลม', blood: 'โลหิต' };
 const TYPE_TH = { melee: 'ประชิด', proj: 'กระสุน', multi: 'ยิงหลายทิศ', aoe: 'วงกว้าง', nova: 'ระเบิดรอบตัว', buff: 'บัฟ', heal: 'ฟื้นฟู', dash: 'พุ่ง' };
 
 function stFind(id) { for (const c in CLASSES) { const s = CLASSES[c].skills.find(x => x.id === id); if (s) return s; } if (typeof SUB_SKILLS !== 'undefined') for (const sc in SUB_SKILLS) { const s = SUB_SKILLS[sc].find(x => x.id === id); if (s) return s; } return G.p.rand.find(x => x.id === id); }
@@ -81,7 +81,7 @@ PANELS.skills = function () {
   // ด้านขวา: รายละเอียด
   h += `<div class="st-right">`;
   if (sel) { const cb = castBase(sel), nx = Math.min(SKILL_MAX, si.lv + 1);
-    h += `<div class="st-hd"><canvas width="56" height="56" data-sicon="${sel.id}"></canvas><div><b>${esc(sel.name)}</b><div class="mut">${TYPE_TH[sel.t] || sel.t} · <span style="color:${EL_COLOR[sel.el]}">${EL_TH[sel.el] || sel.el}</span>${sel.random ? ' · <span style="color:#ff9a3a">สุ่ม</span>' : ''}</div><div class="st-lvl">เลเวลสกิล <b>${si.lv}</b> / ${SKILL_MAX}</div></div></div>
+    h += `<div class="st-hd"><canvas width="56" height="56" data-sicon="${sel.id}"></canvas><div><b>${esc(sel.name)}</b><div class="mut">${TYPE_TH[sel.t] || sel.t} · <span style="color:${EL_COLOR[sel.el]}">${typeof elemInfo === 'function' ? elemInfo(sel.el).ic + ' ' : ''}${EL_TH[sel.el] || sel.el}</span>${typeof elemStrongAgainst === 'function' && elemStrongAgainst(sel.el).length ? ' · <span class="gold">ชนะ ' + elemStrongAgainst(sel.el).map(x => elemInfo(x).en).join('/') + ' 150%</span>' : ''}${sel.random ? ' · <span style="color:#ff9a3a">สุ่ม</span>' : ''}</div><div class="st-lvl">เลเวลสกิล <b>${si.lv}</b> / ${SKILL_MAX}</div></div></div>
       <div class="st-prev"><canvas id="stPrev" width="276" height="150" data-id="${sel.id}"></canvas><small>พรีวิว</small></div>
       <div class="kv st-kv"><span>มานา</span><b>${sel.mp} MP</b><span>คูลดาวน์</span><b>${sel.cd} วินาที</b><span>เวลาร่าย</span><b>${cb ? (cb * ST.castMul).toFixed(2) + ' วินาที' : 'ไม่ต้องร่าย'}</b></div>
       <div class="st-eff"><div><small>${si.lv ? 'ตอนนี้ (Lv ' + si.lv + ')' : 'เมื่อเรียน (Lv 1)'}</small>${skillDesc(sel, Math.max(1, si.lv))}</div>

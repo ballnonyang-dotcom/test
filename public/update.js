@@ -143,17 +143,93 @@ function zoneCenter(z) { return { x: (z.x + z.w / 2) * TILE, y: (z.y + z.h / 2) 
 function rangeOn() { const a = G.p.auto; return a.mode === 'fight' && a.range > 0 && a.anchor && !inTown(); }
 function inRange(m) { const a = G.p.auto; return !rangeOn() || dist(m, a.anchor) <= a.range * TILE; }
 function atkRange(m) { return ST.ranged ? 330 + (ST.rangeBonus || 0) : 58 + (m && m.boss ? 26 : 0); }
-function autoFight(filter0) {
-  if (G.p.casting) return true; // กำลังร่ายเวทอยู่
+
+// แยกประเภทสกิล: บัพ/ฟื้นฟู vs โจมตี และตรวจสอบว่าผู้เล่นเปิดใช้งานในออโต้หรือไม่
+function isBuffSkill(sk) { return !!sk && (sk.t === 'buff' || sk.t === 'heal'); }
+function isAttackSkill(sk) { return !!sk && !isBuffSkill(sk); }
+function isAutoSkillOn(p, id) { const m = p.auto && p.auto.skills; return !m || m[id] !== false; }
+function autoOrderedSkills(p, predicate) {
+  const seen = new Set(), out = [];
+  for (const id of p.hotbar) {
+    if (!id || seen.has(id)) continue;
+    const sk = getSkill(id);
+    if (sk && (p.skills[id] || 0) > 0 && predicate(sk)) { seen.add(id); out.push(sk); }
+  }
+  for (const sk of allSkills(p)) {
+    if (seen.has(sk.id)) continue;
+    if ((p.skills[sk.id] || 0) > 0 && predicate(sk)) { seen.add(sk.id); out.push(sk); }
+  }
+  return out;
+}
+function autoCastBuffs() {
+  const p = G.p;
+  if (p.casting || p.dead || p.auto.useBuffs === false) return false;
+  const list = autoOrderedSkills(p, isBuffSkill);
+  for (const sk of list) {
+    if (!isAutoSkillOn(p, sk.id)) continue;
+    if (p.cds[sk.id] > 0 || p.mp < sk.mp) continue;
+    if (sk.t === 'heal' && p.hp > ST.maxHp * .65) continue;
+    if (sk.t === 'buff' && p.buffs.some(b => b.id === sk.id)) continue;
+    if (castSkill(sk.id, p.x, p.y)) return true;
+  }
+  return false;
+}
+function canAutoLootItem(p, it) {
+  if (!it) return false;
+  if (it.kind === 'gold' || it.kind === 'diamond' || it.kind === 'shard') return true;
+  if (it.kind !== 'gear' && p.inv.some(x => x.kind === it.kind && x.id === it.id)) return true;
+  return p.inv.length < bagCap(p);
+}
+function nearestDropForAuto() {
+  const p = G.p, lr = Math.max(0, p.auto.lootRange == null ? 10 : p.auto.lootRange) * TILE;
+  if (lr <= 0) return null;
+  let best = null, bd = lr;
+  for (const d of G.drops) {
+    if (d.ign > G.t) continue;
+    if (!canAutoLootItem(p, d.it)) continue;
+    if (rangeOn() && dist(d, p.auto.anchor) > (p.auto.range + 2) * TILE) continue;
+    const dd = dist(d, p);
+    if (dd < bd) { bd = dd; best = d; }
+  }
+  return best;
+}
+function autoLootStep() {
+  const p = G.p, d = nearestDropForAuto();
+  if (!d) return false;
+  G.target = null;
+  G.autoState = 'เดินเก็บของ (' + Math.max(1, Math.ceil(dist(d, p) / TILE)) + ' ช่อง)';
+  if (dist(d, p) > 22) goTo(d.x, d.y);
+  return true;
+}
+
+function autoFight(filter0, maxSearch) {
+  if (G.p.casting) return true;
+  if (autoCastBuffs()) return true;
   const filter = rangeOn() ? (m => (inRange(m) || m.state === 'chase') && (!filter0 || filter0(m))) : filter0;
-  const p = G.p; let m = G.target && G.target.alive && !(G.target.ign > G.t) && (!filter || filter(G.target)) ? G.target : nearestMon(filter, 700);
-  if (!m) return false; G.target = m;
+  const p = G.p;
+  const searchR = maxSearch || 700;
+  let m = G.target && G.target.alive && !(G.target.ign > G.t) && (!filter || filter(G.target)) && dist(G.target, p) <= Math.max(searchR, 700)
+    ? G.target : nearestMon(filter, searchR);
+  if (!m) return false;
+  G.target = m;
   const rng = atkRange(m);
-  if (dist(p, m) <= rng + 30) { // หมุนสกิลในฮอตบาร์
-    for (const id of p.hotbar) { if (!id) continue; const sk = getSkill(id); if (!sk || !p.skills[id] || p.cds[id] > 0 || p.mp < sk.mp) continue;
-      if (sk.t === 'heal' && p.hp > ST.maxHp * .6) continue; if (sk.t === 'buff' && p.buffs.some(b => b.id === id)) continue; if (sk.t === 'dash') continue;
-      if ((sk.t === 'melee' || sk.t === 'nova') && dist(p, m) > (sk.r || 85)) continue;
-      if (castSkill(id, m.x, m.y - 10)) return true; }
+  if (dist(p, m) <= rng + 30) {
+    if (p.auto.useAttacks !== false) {
+      const list = autoOrderedSkills(p, isAttackSkill).filter(sk => {
+        if (!isAutoSkillOn(p, sk.id)) return false;
+        if (p.cds[sk.id] > 0 || p.mp < sk.mp) return false;
+        if (sk.t === 'dash' && dist(p, m) < 85) return false;
+        if ((sk.t === 'melee' || sk.t === 'nova') && dist(p, m) > (sk.r || 85)) return false;
+        return true;
+      });
+      if (list.length > 1 && typeof elemDamageMod === 'function') {
+        const monEl = m.el || (MON[m.type] && MON[m.type].el) || 'normal';
+        list.sort((a, b) => elemDamageMod(b.el, monEl).mul - elemDamageMod(a.el, monEl).mul);
+      }
+      for (const sk of list) {
+        if (castSkill(sk.id, m.x, m.y - 10)) return true;
+      }
+    }
     basicAttack(m.x, m.y - 10);
   }
   return true;
@@ -168,24 +244,48 @@ function autoPlay(dt) {
     if (!autoFight(m => (m.grp.zone === bz.id && !m.boss) || m.state === 'chase')) goTo(...Object.values(nearGroup(bz))); }
 }
 function autoPlayCore(dt) {
+  if (typeof ensureAutoConfig === 'function') ensureAutoConfig(G.p);
   if (G.p.statPts > 0 && G.p.auto.autoStat) { const ms = CLASSES[G.p.cls].stat; while (G.p.statPts > 0) { G.p[G.p.statPts % 5 < 2 ? 'vit' : ms]++; G.p.statPts--; } }
-  const p = G.p, mode = p.auto.mode, noPot = !POTIONS.some(x => x.hp && countItem(p, 'potion', x.id));
-  if (G.resting && p.hp >= ST.maxHp * .8) G.resting = false; // พักจนเลือดเกือบเต็ม ไม่ใช่แค่ 25%
+  const p = G.p, mode = p.auto.mode, lootFirst = p.auto.lootOrder === 'loot_first', noPot = !POTIONS.some(x => x.hp && countItem(p, 'potion', x.id));
+  if (G.resting && p.hp >= ST.maxHp * .8) G.resting = false;
   if (!G.resting && p.hp < ST.maxHp * .25 && noPot) G.resting = true;
   const lowHp = G.resting && noPot;
   if (lowHp && !inTown()) { G.target = null; goTo(TOWN_SPAWN.tx * TILE, TOWN_SPAWN.ty * TILE); G.autoState = 'หนีกลับหมู่บ้าน (ยาหมด)'; return; }
   if (lowHp) { G.autoState = 'พักฟื้นในหมู่บ้าน'; return; }
+  // ร่ายสกิลบัฟ / ฮีลที่เปิดไว้ก่อนเสมอ
+  if (autoCastBuffs()) return;
+  // โหมดเก็บของก่อนตี: ถ้ามีของดรอปในระยะเดินเก็บ ให้เดินไปเก็บก่อนตีมอน
+  if (lootFirst && !inTown() && autoLootStep()) return;
   // มอนที่ไล่เรามาอยู่แล้ว ต้องสู้ก่อน
   const aggro = nearestMon(m => m.state === 'chase', 260); if (aggro && !(G.target && G.target.alive)) G.target = aggro;
-  if (aggro && autoFight(m => m.state === 'chase')) { G.autoState = 'สู้กลับมอนที่ไล่มา'; return; } // เดิม: ภารกิจเดินทาง/เก็บสมุนไพรไม่ตอบโต้ ทำให้ดูเหมือนไม่ตี
-  if (mode === 'fight' && p.auto.range > 0 && !p.auto.anchor && !inTown()) p.auto.anchor = { x: p.x, y: p.y }; // ปักจุดอัตโนมัติเมื่อออกนอกเมือง
-  if (mode === 'fight' && rangeOn()) { const z = bestZoneFor(p.lv), an = p.auto.anchor; G.autoState = 'ล่าในวง ' + p.auto.range + ' ช่อง';
-    if (!autoFight(m => m.grp.zone === z.id && !m.boss)) { if (dist(p, an) > 60) goTo(an.x, an.y); else { G.moveTo = null; G.path = []; G.autoState = 'รอมอนเกิดในวง'; } }
+  if (aggro && autoFight(m => m.state === 'chase')) { G.autoState = 'สู้กลับมอนที่ไล่มา'; return; }
+  // โหมดตีก่อนค่อยเก็บของ: เคลียร์มอนรอบตัวให้หมดก่อน แล้วค่อยเดินเก็บของในระยะ
+  const checkLootAfterClear = (filter) => {
+    if (lootFirst) return false;
+    const closeEnemy = nearestMon(filter, 320);
+    if (closeEnemy) return false;
+    return autoLootStep();
+  };
+  if (mode === 'fight' && p.auto.range > 0 && !p.auto.anchor && !inTown()) p.auto.anchor = { x: p.x, y: p.y };
+  if (mode === 'fight' && rangeOn()) { const z = bestZoneFor(p.lv), an = p.auto.anchor;
+    if (checkLootAfterClear(m => m.grp.zone === z.id && !m.boss)) return;
+    G.autoState = 'ล่าในวง ' + p.auto.range + ' ช่อง';
+    if (!autoFight(m => m.grp.zone === z.id && !m.boss)) {
+      if (!lootFirst && autoLootStep()) return;
+      if (dist(p, an) > 60) goTo(an.x, an.y); else { G.moveTo = null; G.path = []; G.autoState = 'รอมอนเกิดในวง'; }
+    }
     return; }
-  if (mode === 'fight') { const z = bestZoneFor(p.lv); G.autoState = 'ต่อสู้ใน ' + z.name;
-    if (!autoFight(m => m.grp.zone === z.id && !m.boss || m.state === 'chase')) goTo(...Object.values(nearGroup(z)));
+  if (mode === 'fight') { const z = bestZoneFor(p.lv);
+    if (checkLootAfterClear(m => (m.grp.zone === z.id && !m.boss) || m.state === 'chase')) return;
+    G.autoState = 'ต่อสู้ใน ' + z.name;
+    if (!autoFight(m => m.grp.zone === z.id && !m.boss || m.state === 'chase')) {
+      if (!lootFirst && autoLootStep()) return;
+      goTo(...Object.values(nearGroup(z)));
+    }
     return; }
-  if (mode === 'explore') { G.autoState = 'สำรวจ';
+  if (mode === 'explore') {
+    if (checkLootAfterClear(m => dist(m, p) < 220)) return;
+    G.autoState = 'สำรวจ';
     const h = nearHerb(260); if (h && !(G.target && G.target.alive)) { if (dist(h, p) < 30) gatherHerb(h); else goTo(h.x, h.y); return; }
     if (G.target && G.target.alive) { autoFight(); return; }
     if (!G.moveTo || !G.path.length) { const zs = ZONES.filter(z => !z.safe && !z.dungeon && z.lv[0] <= p.lv + 4); const z = pick(zs); goTo((z.x + z.w * rnd(.15, .85)) * TILE, (z.y + z.h * rnd(.15, .85)) * TILE); }
@@ -193,17 +293,25 @@ function autoPlayCore(dt) {
   // ภารกิจ
   const q = curQuest();
   if (!q) { p.auto.mode = 'fight'; return; }
-  if (questDone()) { const n = NPCS.find(x => x.id === q.giver); G.autoState = 'ส่งภารกิจที่ ' + n.name;
+  if (questDone()) {
+    if (!lootFirst && !inTown() && autoLootStep()) return;
+    const n = NPCS.find(x => x.id === q.giver); G.autoState = 'ส่งภารกิจที่ ' + n.name;
     if (Math.hypot(n.tx * TILE - p.x, n.ty * TILE - p.y) < 60) { turnInQuest(); UI.refresh(); } else { G.target = null; goTo(n.tx * TILE, n.ty * TILE + 30); } return; }
   const z = ZONES[q.zone]; G.autoState = 'ภารกิจ: ' + q.name;
-  if (q.type === 'gear') { const bz = bestZoneFor(p.lv); G.autoState = 'ใส่รูนที่มะลิเพื่อส่งภารกิจ · ระหว่างนี้ล่าใน ' + bz.name; if (!autoFight(m => m.grp.zone === bz.id && !m.boss || m.state === 'chase')) goTo(...Object.values(nearGroup(bz))); return; }
+  if (q.type === 'gear') { const bz = bestZoneFor(p.lv); if (checkLootAfterClear(m => m.grp.zone === bz.id && !m.boss)) return; G.autoState = 'ใส่รูนที่มะลิเพื่อส่งภารกิจ · ระหว่างนี้ล่าใน ' + bz.name; if (!autoFight(m => m.grp.zone === bz.id && !m.boss || m.state === 'chase')) { if (!lootFirst && autoLootStep()) return; goTo(...Object.values(nearGroup(bz))); } return; }
   if (q.type === 'reach') { goTo(...Object.values(zoneCenter(z))); return; }
-  if (q.type === 'level') { const bz = bestZoneFor(p.lv); if (!autoFight(m => m.grp.zone === bz.id && !m.boss || m.state === 'chase')) goTo(...Object.values(nearGroup(bz))); return; }
-  if (q.type === 'herb') { if (G.target && G.target.alive) { autoFight(); return; } const h = nearHerbIn(z); if (h) { if (dist(h, p) < 30) gatherHerb(h); else goTo(h.x, h.y); } else { G.autoState = 'ไม่มีสมุนไพรให้เก็บตอนนี้ · ล่ามอนรอ'; if (!autoFight(m => m.grp.zone === z.id && !m.boss)) goTo(...Object.values(zoneCenter(z))); } return; }
-  if (q.type === 'boss') { const b = G.mons.find(m => m.boss && m.grp.zone === z.id); const need = Math.min(MAX_LV, z.lv[1] + 2); if (p.lv < need) { G.autoState = 'เก็บเวลก่อนสู้บอส (แนะนำ Lv' + need + ')'; const bz = bestZoneFor(p.lv); if (!autoFight(m => m.grp.zone === bz.id && !m.boss || m.state === 'chase')) goTo(...Object.values(nearGroup(bz))); return; }
-    if (b && b.alive) { if (!autoFight(m => m === b || m.state === 'chase')) goTo(b.x, b.y); } else { G.autoState = 'รอบอสเกิดใหม่'; autoFight(m => m.grp.zone === z.id); } return; }
+  if (q.type === 'level') { const bz = bestZoneFor(p.lv); if (checkLootAfterClear(m => m.grp.zone === bz.id && !m.boss)) return; if (!autoFight(m => m.grp.zone === bz.id && !m.boss || m.state === 'chase')) { if (!lootFirst && autoLootStep()) return; goTo(...Object.values(nearGroup(bz))); } return; }
+  if (q.type === 'herb') { if (G.target && G.target.alive) { autoFight(); return; } if (checkLootAfterClear(m => m.grp.zone === z.id && !m.boss)) return; const h = nearHerbIn(z); if (h) { if (dist(h, p) < 30) gatherHerb(h); else goTo(h.x, h.y); } else { G.autoState = 'ไม่มีสมุนไพรให้เก็บตอนนี้ · ล่ามอนรอ'; if (!autoFight(m => m.grp.zone === z.id && !m.boss)) goTo(...Object.values(zoneCenter(z))); } return; }
+  if (q.type === 'boss') { const b = G.mons.find(m => m.boss && m.grp.zone === z.id); const need = Math.min(MAX_LV, z.lv[1] + 2); if (p.lv < need) { G.autoState = 'เก็บเวลก่อนสู้บอส (แนะนำ Lv' + need + ')'; const bz = bestZoneFor(p.lv); if (checkLootAfterClear(m => m.grp.zone === bz.id && !m.boss)) return; if (!autoFight(m => m.grp.zone === bz.id && !m.boss || m.state === 'chase')) { if (!lootFirst && autoLootStep()) return; goTo(...Object.values(nearGroup(bz))); } return; }
+    if (b && b.alive) { if (!autoFight(m => m === b || m.state === 'chase')) goTo(b.x, b.y); } else { if (!lootFirst && autoLootStep()) return; G.autoState = 'รอบอสเกิดใหม่'; autoFight(m => m.grp.zone === z.id); } return; }
   const want = q.type === 'kill' ? (m => m.type === q.mob && m.grp.zone === q.zone || m.state === 'chase') : (m => m.grp.zone === q.zone && MON[m.type].drops.some(d => d[0] === q.item) || m.state === 'chase');
-  if (!autoFight(want)) { const tm = G.mons.filter(m => m.alive && want(m)); if (tm.length) { const t = tm.sort((a, b) => dist(a, p) - dist(b, p))[0]; goTo(t.x, t.y); } else goTo(...Object.values(zoneCenter(z))); }
+  if (checkLootAfterClear(want)) return;
+  if (!autoFight(want)) {
+    if (!lootFirst && autoLootStep()) return;
+    const tm = G.mons.filter(m => m.alive && want(m));
+    if (tm.length) { const t = tm.sort((a, b) => dist(a, p) - dist(b, p))[0]; goTo(t.x, t.y); }
+    else goTo(...Object.values(zoneCenter(z)));
+  }
 }
 function nearGroup(z) { const ms = G.mons.filter(m => m.alive && m.grp.zone === z.id && !m.boss); if (!ms.length) return zoneCenter(z); const t = ms.sort((a, b) => dist(a, G.p) - dist(b, G.p))[0]; return { x: t.x, y: t.y }; }
 function nearHerbIn(z) { let b = null, bd = 1e9; for (const h of MAP.herbs) if (h.t <= 0 && h.zone === z.id) { const d = dist(h, G.p); if (d < bd) { bd = d; b = h; } } return b; }
@@ -211,7 +319,7 @@ function nearHerbIn(z) { let b = null, bd = 1e9; for (const h of MAP.herbs) if (
 // ตรวจออโต้ติด: ถ้าไม่ขยับและไม่ได้ตีอะไรนาน ให้ข้ามเป้าหมาย/เส้นทางนั้น
 function stuckCheck(dt) { const p = G.p; G.sk = G.sk || { t: 0, x: p.x, y: p.y }; G.sk.t += dt; if (G.sk.t < 4) return;
   const moved = Math.hypot(p.x - G.sk.x, p.y - G.sk.y), idle = G.t - (G.lastHit || 0) > 6;
-  if (moved < 30 && idle && (G.moveTo || G.target)) { if (G.target) G.target.ign = G.t + 45; G.target = null; G.moveTo = null; G.path = [];
+  if (moved < 30 && idle && (G.moveTo || G.target)) { if (G.target) G.target.ign = G.t + 45; if (G.moveTo) for (const d of G.drops) if (dist(d, G.moveTo) < 28) d.ign = G.t + 20; G.target = null; G.moveTo = null; G.path = [];
     const a = rnd(0, 6.28); for (let d = 120; d > 0; d -= 20) { const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (!blocked(x, y) && lineClear(p, { x, y })) { G.moveTo = { x, y }; G.path = [{ x, y }]; break; } } }
   G.sk = { t: 0, x: p.x, y: p.y }; }
 
