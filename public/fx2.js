@@ -14,7 +14,10 @@ VFX.burst = (x, y, c, n, o = {}) => { // ประกายพุ่งออก
   if (VIS.q >= 1) for (let i = 0; i < n * .5; i++) { const a = -Math.random() * 3.14, s = 50 + Math.random() * 120;
     vpart({ k: 'debris', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, g: 520, drag: .5, life: .6 + Math.random() * .5, s: 2 + (Math.random() * 2 | 0), c: shadeHex(c, -.35), floor: y + 14 + Math.random() * 14 }); }
 };
-VFX.hit = (x, y, c, n) => { vpart({ k: 'flash', x, y, life: .12, s: 26, c }); VFX.burst(x, y, c, n || 6, { speed: 160 }); };
+VFX.hit = (x, y, c, n) => {
+  if (typeof FX3D !== 'undefined' && FX3D.active) FX3D.spawn('hit', x, y, { c, s: 1 });
+  vpart({ k: 'flash', x, y, life: .12, s: 26, c }); VFX.burst(x, y, c, n || 6, { speed: 160 });
+};
 VFX.explode = (x, y, c, r) => { // แสงวาบ + คลื่นกระแทก + ควัน + ประกาย
   vpart({ k: 'flash', x, y, life: .2, s: r * 1.3, c }); vpart({ k: 'ring', x, y, life: .45, s: r, c }); if (VIS.q >= 1) vpart({ k: 'ring', x, y, life: .3, s: r * .6, c: '#ffffff' });
   VFX.burst(x, y - 6, c, 14 + r / 8, { speed: 200 + r });
@@ -94,6 +97,7 @@ function drawGameFx() {
     } else if (f.k === 'spark') { ctx.fillStyle = f.c; ctx.globalAlpha = 1 - k; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.globalAlpha = 1; } }
 }
 function drawProjectiles() {
+  if (typeof FX3D !== 'undefined' && FX3D.active) return;
   for (const b of G.proj) { const x = b.x - cam.x, y = b.y - cam.y, c = EL_COLOR[b.el] || '#c8f';
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, c, x, y, (b.r || 8) * 3.2, .55); ctx.restore();
     if (drawProjSheet(b)) continue;

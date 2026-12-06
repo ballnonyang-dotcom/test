@@ -4,7 +4,8 @@ let cv, ctx, light, lctx, cam = { x: 0, y: 0 }, MOUSE = { x: 0, y: 0, wx: 0, wy:
 const HUD_H = 118;
 function initRender() {
   cv = document.getElementById('cv'); ctx = cv.getContext('2d', { alpha: false }); ctx.imageSmoothingEnabled = false;
-  light = document.createElement('canvas'); light.width = W / 2; light.height = H / 2; lctx = light.getContext('2d'); // แผนที่แสงครึ่งความละเอียด ลดงานเติมพิกเซล 4 เท่า
+  light = document.createElement('canvas'); light.width = W / 2; light.height = H / 2; lctx = light.getContext('2d');
+  if (typeof FX3D !== 'undefined') FX3D.init(); // แผนที่แสงครึ่งความละเอียด ลดงานเติมพิกเซล 4 เท่า
 }
 // ป้ายข้อความมีขอบ (อ่านง่ายบนพื้นทุกสี)
 function label(text, x, y, col, font, c) { c = c || ctx; c.font = font || '13px Pridi, serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,4,8,.9)'; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
@@ -48,7 +49,10 @@ function render() {
   ents.sort((a, b) => a.y - b.y); for (const e of ents) e.f(); drawn = ents.length;
   // แสง → เอฟเฟกต์เรืองแสงทับบนชั้นแสง เพื่อให้สว่างจริง
   drawLighting();
-  drawVFX(false); drawGameFx(); drawProjectiles(); drawSfx(); drawVFX(true);
+  drawVFX(false); drawGameFx(); drawProjectiles();
+  if (typeof FX3D !== 'undefined' && FX3D.active) FX3D.render(ctx);
+  else drawSfx();
+  drawVFX(true);
   drawAtmosphere(); drawGrade();
   drawDamageNumbers();
   // หลอดร่ายเวท
