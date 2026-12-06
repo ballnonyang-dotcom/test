@@ -7,7 +7,7 @@ const fmt = n => Math.floor(n).toLocaleString('en-US');
 
 function newPlayer(name, look) {
   const t = ZONES[0];
-  return { name, look, cls: 'novice', lv: 1, xp: 0, x: 20 * TILE, y: 55 * TILE, dir: 1, str: 6, dex: 5, agi: 5, int: 5, vit: 6, statPts: 0, skillPts: 1,
+  return { name, look, cls: 'novice', lv: 1, xp: 0, jlv: 1, jxp: 0, x: 20 * TILE, y: 55 * TILE, dir: 1, str: 6, dex: 5, agi: 5, int: 5, vit: 6, statPts: 0, skillPts: 1,
     skills: { n1: 1 }, rand: [], hotbar: ['n1', null, null, null, null, null, null, null, null, null, null, null], equip: {}, inv: [], gold: 100, shards: 0, diamond: 0, bagSize: 48,
     quest: { idx: 0, prog: 0, done: [] }, kills: {}, buffs: [], cds: {}, hp: 1, mp: 1, auto: { on: false, mode: 'quest', potHp: 35, potMp: 20, range: 0, anchor: null, autoStat: false }, potSlot: ['hp1', 'mp1'] };
 }
@@ -85,8 +85,8 @@ function addItem(p, it) {
 }
 function autoSellJunk(p) { let t = 0, n0 = p.inv.length; p.inv = p.inv.filter(it => { const q = curQuest(); const junk = (it.kind === 'gear' && it.rar <= 2 && !it.runes.length && gearScore(p, it) <= gearScore(p, p.equip[it.slot === 'ring1' ? 'ring1' : it.slot])) || (it.kind === 'mat' && !MATS[it.id].heal && !MATS[it.id].mana && !['ore', 'core'].includes(it.id) && !(q && q.item === it.id)); if (junk) t += Math.round(sellPrice(it) * (it.n || 1) * .6); return !junk; }); if (p.inv.length < n0) { p.gold += t; note('กระเป๋าเต็ม: ขายของทั่วไปอัตโนมัติ +' + fmt(t) + ' ทอง (60%)', '#f2d24b'); return true; } return false; }
 function gearScore(p, it) { if (!it) return -1; let s = (it.dmg || 0) * 3 * (1 + it.plus * .08) + (it.def || 0) * 1.5 * (1 + it.plus * .08) + it.runes.length * 8; for (const k in it.aff) s += (['atkP', 'crit', 'leech', 'speed', 'gold'].includes(k) ? 3 : 1) * it.aff[k] * (k === CLASSES[p.cls].stat ? 2 : 1);
-  if (it.slot === 'weapon') { const want = CLASSES[p.cls].base || 'sword'; if (it.base !== want) s *= .4; } return s; }
-function autoEquip(p, it) { if (it.lv > p.lv + 3) return; let slot = it.slot; if (slot === 'ring1') slot = !p.equip.ring1 ? 'ring1' : !p.equip.ring2 ? 'ring2' : (gearScore(p, p.equip.ring1) < gearScore(p, p.equip.ring2) ? 'ring1' : 'ring2');
+  if (it.slot === 'weapon' && !canUseBase(p.cls, it.base)) s *= .05; return s; }
+function autoEquip(p, it) { if (it.lv > p.lv + 3) return; if (it.slot === 'weapon' && !canUseBase(p.cls, it.base)) return; let slot = it.slot; if (slot === 'ring1') slot = !p.equip.ring1 ? 'ring1' : !p.equip.ring2 ? 'ring2' : (gearScore(p, p.equip.ring1) < gearScore(p, p.equip.ring2) ? 'ring1' : 'ring2');
   if (slot === 'offhand' && p.equip.weapon && p.equip.weapon.base === 'bow') return; if (it.base === 'bow' && p.equip.offhand) return;
   if (gearScore(p, it) > gearScore(p, p.equip[slot]) * 1.05) { const old = p.equip[slot]; p.equip[slot] = it; p.inv.splice(p.inv.indexOf(it), 1); if (old) p.inv.push(old); note('ออโต้สวมใส่ ' + itemName(it), itemColor(it)); } }
 function countItem(p, kind, id) { const x = p.inv.find(i => i.kind === kind && i.id === id); return x ? x.n : 0; }
@@ -211,18 +211,26 @@ function die() {
   const p = G.p; p.dead = 3; p.casting = null; G.deaths = (G.deaths || []); G.deaths.push((G.zone ? G.zone.id : -1) + ':' + (G.target ? G.target.type + (G.target.boss ? 'B' : '') : '-') + ':L' + p.lv); const loss = Math.floor(p.gold * .1); p.gold -= loss; note('คุณล้มลง… เสียทอง ' + fmt(loss), '#ff4a4a');
   G.target = null; G.moveTo = null; G.path = [];
 }
-function gainXp(x) {
-  const p = G.p; if (p.lv >= MAX_LV) return; p.xp += x;
-  while (p.lv < MAX_LV && p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.statPts += 5; p.skillPts += 1;
-    ST = stats(p); p.hp = ST.maxHp; p.mp = ST.maxMp; playFx('pillar', 'holy', p.x, p.y + 4, { net: 1, s: .8, follow: p, dur: 1.1 }); note('เลเวลอัป! เลเวล ' + p.lv, '#ffd84a'); UI.levelUp && UI.levelUp();
-    if (p.lv === CLASS_PICK_LV && p.cls === 'novice') UI.chooseClass();
-    if (p.lv === SUB_PICK_LV && p.cls !== 'novice' && !p.sub) UI.chooseSub();
-    if ((p.lv === 25 || p.lv === 40) && p.cls !== 'novice') grantRandomSkill();
+function gainXp(x) { // EXP ได้จากมอน/เควสต์/ปาร์ตี้ → เข้าหลอด Level และหลอด Job พร้อมกัน (แยกเลเวลกัน)
+  const p = G.p; gainJobXp(x);
+  if (p.lv >= MAX_LV) return; p.xp += x;
+  while (p.lv < MAX_LV && p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.statPts += STAT_PTS_PER_LV;
+    ST = stats(p); p.hp = ST.maxHp; p.mp = ST.maxMp; playFx('pillar', 'holy', p.x, p.y + 4, { net: 1, s: .8, follow: p, dur: 1.1 }); note('เลเวลอัป! เลเวล ' + p.lv + ' · +' + STAT_PTS_PER_LV + ' แต้มสเตตัส', '#ffd84a'); UI.levelUp && UI.levelUp();
     questEvent('level'); }
   if (p.lv >= MAX_LV) p.xp = 0;
 }
+function gainJobXp(x) {
+  const p = G.p; if (p.jlv >= MAX_JLV) return; p.jxp += x;
+  while (p.jlv < MAX_JLV && p.jxp >= jxpNeed(p.jlv)) { p.jxp -= jxpNeed(p.jlv); p.jlv++; p.skillPts += SKILL_PTS_PER_JLV;
+    playFx('pillar', 'arcane', p.x, p.y + 4, { net: 1, s: .7, follow: p, dur: 1 }); note('Job เลเวลอัป! Job Lv ' + p.jlv + ' · +' + SKILL_PTS_PER_JLV + ' แต้มสกิล', '#7ad8ff');
+    if (p.jlv === CLASS_PICK_LV && p.cls === 'novice') UI.chooseClass();
+    if (p.jlv === SUB_PICK_LV && p.cls !== 'novice' && !p.sub) UI.chooseSub();
+    if ((p.jlv === 25 || p.jlv === 40) && p.cls !== 'novice') grantRandomSkill();
+    if (UI.open === 'char' || UI.open === 'skills') UI.refresh(); }
+  if (p.jlv >= MAX_JLV) p.jxp = 0;
+}
 function grantRandomSkill() {
-  const p = G.p, sk = randomSkill(p.lv); p.rand.push(sk); p.skills[sk.id] = 1; const i = p.hotbar.indexOf(null); if (i >= 0) p.hotbar[i] = sk.id;
+  const p = G.p, sk = randomSkill(p.jlv); p.rand.push(sk); p.skills[sk.id] = 1; const i = p.hotbar.indexOf(null); if (i >= 0) p.hotbar[i] = sk.id;
   note('สุ่มได้สกิลใหม่: ' + sk.name, '#ff9a3a'); UI.toast('สกิลลับปลดล็อก: ' + sk.name);
 }
 function allSkills(p) { return [...CLASSES.novice.skills, ...(p.cls !== 'novice' ? CLASSES[p.cls].skills : []), ...(p.sub && typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[p.sub] ? SUB_SKILLS[p.sub] : []), ...p.rand]; }
@@ -236,22 +244,24 @@ function basicAttack(tx, ty) {
   else meleeArc(tx, ty, powerOf(el), 1, el, 70);
 }
 function meleeArc(tx, ty, dmg, hits, el, rng, opt) {
-  const p = G.p, a = Math.atan2(ty - p.y, tx - p.x);
-  playFx('slash', el, p.x + Math.cos(a) * 14, p.y - 22 + Math.sin(a) * 8, { net: 1, rot: (Math.cos(a) < 0 ? ((a - Math.PI + 9 * Math.PI) % (2 * Math.PI)) - Math.PI : a) * .5, flip: Math.cos(a) < 0, s: rng > 75 ? .85 : .7, dur: .24 });
+  const p = G.p, a = Math.atan2(ty - p.y, tx - p.x), fx = opt && opt.fx;
+  const usePfx = typeof window !== 'undefined' && window.PIXELFX && window.PIXELFX.ready;
+  const fxY = usePfx ? p.y + 4 + Math.sin(a) * 8 : p.y - 22 + Math.sin(a) * 8;
+  playFx('slash', el, p.x + Math.cos(a) * 14, fxY, { net: 1, fx, rot: (Math.cos(a) < 0 ? ((a - Math.PI + 9 * Math.PI) % (2 * Math.PI)) - Math.PI : a) * .4, flip: Math.cos(a) < 0, s: rng > 75 ? .95 : .8, dur: usePfx ? undefined : .24 });
   for (const m of G.mons) if (m.alive) { const d = dist(m, p); if (d < rng + (m.boss ? 30 : 0)) { const da = Math.abs(((Math.atan2(m.y - p.y, m.x - p.x) - a + 9.42) % 6.283) - 3.14); if (da < 1.2 || d < 30) for (let h = 0; h < hits; h++) G.delay.push({ t: h * .11, f: () => dmgToMon(m, dmg, el, opt) }); } }
 }
 function shoot(x, y, tx, ty, dmg, el, o) {
-  const a = Math.atan2(ty - y, tx - x) + (o.off || 0); G.proj.push({ x, y, vx: Math.cos(a) * o.spd, vy: Math.sin(a) * o.spd, dmg, el, life: o.life || 1, pierce: o.pierce || 0, hitSet: new Set(), slow: o.slow, dot: o.dot, enemy: o.enemy, r: o.r || 8 });
+  const a = Math.atan2(ty - y, tx - x) + (o.off || 0); G.proj.push({ x, y, vx: Math.cos(a) * o.spd, vy: Math.sin(a) * o.spd, dmg, el, life: o.life || 1, pierce: o.pierce || 0, hitSet: new Set(), slow: o.slow, dot: o.dot, enemy: o.enemy, r: o.r || 8, home: o.home, only: o.only, fx: o.fx || null, hitFx: o.hitFx || null });
   if (!o.enemy) netProj(G.proj[G.proj.length - 1]);
 }
-function castSkill(id, tx, ty) {
+function castSkill(id, tx, ty, aim) { // aim = { fixed:true, lock:monster } จากระบบเล็ง (aim.js) · ไม่ส่ง = ร่ายแบบเดิม (ออโต้)
   const p = G.p, sk = getSkill(id); if (!sk || p.dead) return false; const lv = p.skills[id] || 0;
   if (lv < 1) { note('ยังไม่ได้เรียนสกิลนี้', '#aaa'); return false; }
   if (p.casting) return false;
   if (p.cds[id] > 0) return false; if (p.mp < sk.mp) { note('มานาไม่พอ', '#5a8aff'); return false; }
   const ct = castTimeOf(sk);
-  if (ct > .05) { p.casting = { id, t: 0, dur: ct, tx, ty, tgt: G.target && G.target.alive ? G.target : null, name: sk.name }; p.dir = tx < p.x ? -1 : 1; p.castAnim = ct; return true; } // เริ่มร่าย: แสดงหลอดร่ายเวท
-  return releaseSkill(id, tx, ty);
+  if (ct > .05) { p.casting = { id, t: 0, dur: ct, tx, ty, aim, tgt: aim ? (aim.lock || null) : (G.target && G.target.alive ? G.target : null), name: sk.name }; p.dir = tx < p.x ? -1 : 1; p.castAnim = ct; return true; } // เริ่มร่าย: แสดงหลอดร่ายเวท
+  return releaseSkill(id, tx, ty, aim);
 }
 // เวลาร่ายพื้นฐานตามประเภทสกิล (DEX ช่วยลดเวลา)
 const CAST = { melee: 0, dash: 0, buff: .6, heal: .9, proj: .5, multi: .75, aoe: 1, nova: .8 };
@@ -263,23 +273,34 @@ function cancelCast() { const p = G.p; if (p.casting) { p.casting = null; p.cast
 function tickCast(dt) {
   const p = G.p, c = p.casting; if (!c) return; c.t += dt; p.castAnim = .3; p.moving = false;
   if (c.tgt && c.tgt.alive) { c.tx = c.tgt.x; c.ty = c.tgt.y - 10; } p.dir = c.tx < p.x ? -1 : 1;
-  if (c.t >= c.dur) { p.casting = null; const sk = getSkill(c.id); if (!sk || p.dead) return; if (p.mp < sk.mp) { note('มานาไม่พอ', '#5a8aff'); return; } releaseSkill(c.id, c.tx, c.ty); }
+  if (c.t >= c.dur) { p.casting = null; const sk = getSkill(c.id); if (!sk || p.dead) return; if (p.mp < sk.mp) { note('มานาไม่พอ', '#5a8aff'); return; } releaseSkill(c.id, c.tx, c.ty, c.aim); }
 }
-function releaseSkill(id, tx, ty) {
+function releaseSkill(id, tx, ty, aim) {
   const p = G.p, sk = getSkill(id); if (!sk || p.dead) return false; const lv = p.skills[id] || 0;
+  const mode = tgMode(sk), lk = aim && aim.lock ? aim.lock : (mode === 'lock' && G.target && G.target.alive ? G.target : null); // เป้าที่ล็อก (ออโต้ก็ล็อกเป้าปัจจุบัน)
+  if (sk.t === 'aoe') { const d = Math.hypot(tx - p.x, ty - p.y); if (d > AIM_RANGE.ground) { tx = p.x + (tx - p.x) * AIM_RANGE.ground / d; ty = p.y + (ty - p.y) * AIM_RANGE.ground / d; } } // จำกัดระยะเล็งพื้น
   p.mp -= sk.mp; p.cds[id] = sk.cd; p.atkAnim = .22; p.dir = tx < p.x ? -1 : 1; if (sk.t !== 'melee') { p.castAnim = .4; p.atkAnim = 0; }
-  const dmg = powerOf(sk.el) * (sk.m + sk.ml * (lv - 1)), o = { slow: sk.slow, dot: sk.dot };
+  const dmg = powerOf(sk.el) * (sk.m + sk.ml * (lv - 1)), o = { slow: sk.slow, dot: sk.dot, fx: sk.fx, hitFx: sk.hitFx };
   switch (sk.t) {
     case 'melee': meleeArc(tx, ty, dmg, sk.hits || 1, sk.el, 80, o); break;
-    case 'proj': shoot(p.x, p.y - 20, tx, ty, dmg, sk.el, { spd: 600, life: .9 + ST.rangeBonus / 600, pierce: sk.pierce || 0, r: 10, ...o }); break;
+    case 'proj':
+      if (mode === 'line') shoot(p.x, p.y - 20, tx, ty, dmg, sk.el, { spd: 900, life: lineLen() / 900, pierce: 99, r: 12, ...o }); // ลำทะลุทุกตัวในแนวเส้น
+      else if (mode === 'lock' && lk && lk.alive) shoot(p.x, p.y - 20, lk.x, lk.y - 10, dmg, sk.el, { spd: 640, life: 1.8, r: 10, home: lk, only: lk, ...o }); // วิ่งตามเป้า โดนเฉพาะเป้าที่ล็อก
+      else shoot(p.x, p.y - 20, tx, ty, dmg, sk.el, { spd: 600, life: .9 + ST.rangeBonus / 600, pierce: sk.pierce || 0, r: 10, ...o }); break;
     case 'multi': for (let i = 0; i < sk.n; i++) shoot(p.x, p.y - 20, tx, ty, dmg, sk.el, { spd: 600, life: .8 + ST.rangeBonus / 600, off: (i - (sk.n - 1) / 2) * .17, ...o }); break;
-    case 'aoe': G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: .5, c: EL_COLOR[sk.el], then: () => { fxBurst(tx, ty, EL_COLOR[sk.el], 14); playFx('burst', sk.el, tx, ty + 8, { net: 1, s: sk.r / 72, shake: 6 }); G.fx.push({ k: 'boom', x: tx, y: ty, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); for (const m of G.mons) if (m.alive && dist(m, { x: tx, y: ty }) < sk.r) dmgToMon(m, dmg, sk.el, o); } }); break;
-    case 'nova': playFx('nova', sk.el, p.x, p.y + 4, { net: 1, s: sk.r / 105, shake: 5 }); G.fx.push({ k: 'boom', x: p.x, y: p.y, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); for (const m of G.mons) if (m.alive && dist(m, p) < sk.r) dmgToMon(m, dmg, sk.el, o); break;
-    case 'buff': { const s = {}; for (const k in sk.buff) s[k] = sk.buff[k] + (sk.bl || 0) * (lv - 1); p.buffs = p.buffs.filter(b => b.id !== id); p.buffs.push({ id, s, t: sk.dur, name: sk.name }); playFx('buff', sk.el, p.x, p.y + 6, { net: 1, s: .5, follow: p }); break; }
-    case 'heal': { const h = Math.round(ST.maxHp * (sk.m + sk.ml * (lv - 1))); p.hp = Math.min(ST.maxHp, p.hp + h); floatText(p.x, p.y - 60, '+' + h, '#7aff7a'); playFx('heal', sk.el === 'holy' || sk.el === 'blood' || sk.el === 'poison' ? sk.el : 'holy', p.x, p.y + 4, { net: 1, s: .75, follow: p }); break; }
+    case 'aoe': {
+      const MT = (sk.fx === 'meteor' || sk.fx === 'fire/meteor') && typeof FXP !== 'undefined' ? FXP.meteor : null;
+      if (MT) { // อุกกาบาต: เล่นเอฟเฟกต์ pixelfx fire/meteor ตกลงมา ดาเมจลงตอนกระแทกพื้น
+        playFx('meteor', sk.el, tx, ty, { net: 1, fx: 'fire/meteor', s: sk.r / MT.ref, dur: MT.life });
+        G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: clamp(MT.impactT, .35, 2), c: EL_COLOR[sk.el], then: () => { fxBurst(tx, ty, EL_COLOR[sk.el], 18); G.shake = Math.max(G.shake || 0, 10); for (const m of G.mons) if (m.alive && dist(m, { x: tx, y: ty }) < sk.r) dmgToMon(m, dmg, sk.el, o); } });
+      } else G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: .48, c: EL_COLOR[sk.el], then: () => { fxBurst(tx, ty, EL_COLOR[sk.el], 14); playFx('pillar', sk.el, tx, ty + 8, { net: 1, fx: sk.fx, s: clamp(sk.r / 95, .75, 1.55), shake: 6 }); G.fx.push({ k: 'boom', noFx: 1, x: tx, y: ty, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); for (const m of G.mons) if (m.alive && dist(m, { x: tx, y: ty }) < sk.r) dmgToMon(m, dmg, sk.el, o); } });
+      break; }
+    case 'nova': playFx('nova', sk.el, p.x, p.y + 4, { net: 1, fx: sk.fx, s: clamp(sk.r / 115, .8, 1.5), shake: 5 }); G.fx.push({ k: 'boom', noFx: 1, x: p.x, y: p.y, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); for (const m of G.mons) if (m.alive && dist(m, p) < sk.r) dmgToMon(m, dmg, sk.el, o); break;
+    case 'buff': { const s = {}; for (const k in sk.buff) s[k] = sk.buff[k] + (sk.bl || 0) * (lv - 1); p.buffs = p.buffs.filter(b => b.id !== id); p.buffs.push({ id, s, t: sk.dur, name: sk.name }); playFx('buff', sk.el, p.x, p.y + 6, { net: 1, fx: sk.fx, s: .9, follow: p }); break; }
+    case 'heal': { const h = Math.round(ST.maxHp * (sk.m + sk.ml * (lv - 1))); p.hp = Math.min(ST.maxHp, p.hp + h); floatText(p.x, p.y - 60, '+' + h, '#7aff7a'); playFx('heal', sk.el === 'holy' || sk.el === 'blood' || sk.el === 'poison' || sk.el === 'bolt' ? sk.el : 'holy', p.x, p.y + 4, { net: 1, fx: sk.fx, s: .95, follow: p }); break; }
     case 'dash': { const a = Math.atan2(ty - p.y, tx - p.x), L2 = Math.min(240, Math.hypot(tx - p.x, ty - p.y)); let nx = p.x, ny = p.y;
       for (let d = 0; d < L2; d += 8) { const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (blocked(x, y)) break; nx = x; ny = y; }
-      playFx('hit', sk.el, p.x, p.y - 16, { net: 1 }); fxBurst(p.x, p.y, EL_COLOR[sk.el], 8); p.x = nx; p.y = ny; playFx('burst', sk.el, nx, ny, { net: 1, s: .55, shake: 3 });
+      playFx('hit', sk.el, p.x, p.y + 4, { net: 1, fx: sk.fx, s: .9 }); fxBurst(p.x, p.y, EL_COLOR[sk.el], 8); p.x = nx; p.y = ny; playFx('burst', sk.el, nx, ny + 4, { net: 1, fx: sk.fx2 || sk.fx, s: .85, shake: 3 });
       if (sk.m > 0) for (const m of G.mons) if (m.alive && dist(m, p) < 80) dmgToMon(m, dmg, sk.el); break; }
   }
   return true;

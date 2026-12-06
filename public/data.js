@@ -2,6 +2,9 @@
 const MAX_LV = 50;
 const TILE = 32, MW = 160, MH = 110; // world 5120 x 3520
 const xpNeed = l => Math.round(70 * Math.pow(l, 2));
+// Job: หลอด EXP/เลเวลอาชีพแยกจาก Level ตัวละคร · Job Lv อัป = แต้มสกิล 1 · Level อัป = แต้มสเตตัส 5
+const MAX_JLV = 50, STAT_PTS_PER_LV = 5, SKILL_PTS_PER_JLV = 1;
+const jxpNeed = l => Math.round(50 * Math.pow(l, 2));
 
 const RARITY = [
   { id: 0, name: 'ธรรมดา', color: '#cfc8b8', affix: [0, 0], mul: 1 },
@@ -127,6 +130,14 @@ const BASES = {
   amulet: { slot: 'amulet', names: ['สร้อยเชือก', 'สร้อยตะวัน', 'สร้อยจันทร์ดับ', 'สร้อยดวงตา', 'สร้อยหัวใจห้วง'], sockets: 0 },
   ring: { slot: 'ring1', names: ['แหวนทองแดง', 'แหวนเงิน', 'แหวนนิล', 'แหวนโลหิต', 'แหวนนิรันดร์'], sockets: 0 },
 };
+// ---- ประเภทอาวุธ → อาชีพที่ใช้ได้ ----
+const WEAPON_TYPES = {
+  sword: { th: 'ดาบ', cls: ['novice', 'knight'] },            // สายนักรบ (นักผจญภัยใช้ดาบได้ก่อนเปลี่ยนอาชีพ)
+  staff: { th: 'ไม้เท้า', cls: ['mage', 'acolyte'] },          // สายจอมเวท + นักบวช
+  bow: { th: 'หน้าไม้', cls: ['ranger'] },                      // สายเรนเจอร์
+};
+function canUseBase(cls, base) { const w = WEAPON_TYPES[base]; return !w || w.cls.includes(cls); }
+function weaponClsText(base) { const w = WEAPON_TYPES[base]; return w ? w.cls.filter(c => c !== 'novice').map(c => CLASSES[c].name).join(' / ') : ''; }
 const AFFIX = [
   { k: 'str', name: 'พลัง', v: [1, 3] }, { k: 'dex', name: 'ว่องไว', v: [1, 3] }, { k: 'agi', name: 'คล่องแคล่ว', v: [1, 3] }, { k: 'int', name: 'ปัญญา', v: [1, 3] },
   { k: 'vit', name: 'อึด', v: [1, 3] }, { k: 'hp', name: 'HP', v: [6, 14] }, { k: 'mp', name: 'MP', v: [4, 9] },
@@ -153,52 +164,52 @@ const RUNEWORDS = [
 ];
 
 // ---- อาชีพและสกิล ----
-// t: melee/proj/multi/aoe/nova/buff/heal/dash ; m: ตัวคูณดาเมจ (ต่อเลเวลสกิล +ml) ; req: เลเวลตัวละครขั้นต่ำ
+// t: melee/proj/multi/aoe/nova/buff/heal/dash ; m: ตัวคูณดาเมจ (ต่อเลเวลสกิล +ml) ; req: Job Lv ขั้นต่ำ
 const CLASSES = {
   novice: { name: 'นักผจญภัย', color: '#b98a52', stat: 'str', skills: [
-    { id: 'n1', name: 'โจมตีคู่', t: 'melee', hits: 2, m: .7, ml: .08, mp: 4, cd: 1.2, req: 1, el: 'phys' },
-    { id: 'n2', name: 'ปฐมพยาบาล', t: 'heal', m: .18, ml: .02, mp: 10, cd: 8, req: 3, el: 'holy' },
-    { id: 'n3', name: 'ฝีเท้าลม', t: 'buff', buff: { speed: 25 }, bl: 3, dur: 12, mp: 8, cd: 20, req: 6, el: 'wind' },
+    { id: 'n1', name: 'โจมตีคู่', t: 'melee', hits: 2, m: .7, ml: .08, mp: 4, cd: 1.2, req: 1, el: 'phys', fx: 'melee/double-slash' },
+    { id: 'n2', name: 'ปฐมพยาบาล', t: 'heal', m: .18, ml: .02, mp: 10, cd: 8, req: 3, el: 'holy', fx: 'holy/heal' },
+    { id: 'n3', name: 'ฝีเท้าลม', t: 'buff', buff: { speed: 25 }, bl: 3, dur: 12, mp: 8, cd: 20, req: 6, el: 'wind', fx: 'status/haste' },
   ] },
   mage: { name: 'จอมเวท', color: '#7b4cd8', stat: 'int', base: 'staff', skills: [
-    { id: 'm1', name: 'ลูกไฟ', t: 'proj', m: 1.3, ml: .15, mp: 6, cd: .5, req: 10, el: 'fire' },
-    { id: 'm2', name: 'หอกน้ำแข็ง', t: 'proj', m: 1.1, ml: .13, mp: 7, cd: .7, req: 12, el: 'cold', slow: 1 },
-    { id: 'm3', name: 'สายฟ้าโซ่', t: 'proj', m: 1.0, ml: .14, mp: 10, cd: 1, req: 15, el: 'bolt', pierce: 3 },
-    { id: 'm4', name: 'โล่มานา', t: 'buff', buff: { def: 30 }, bl: 8, dur: 20, mp: 20, cd: 30, req: 18, el: 'arcane' },
-    { id: 'm5', name: 'อุกกาบาต', t: 'aoe', m: 2.6, ml: .3, r: 90, mp: 22, cd: 4, req: 22, el: 'fire' },
-    { id: 'm6', name: 'วงแหวนเยือกแข็ง', t: 'nova', m: 1.6, ml: .18, r: 140, mp: 18, cd: 3, req: 26, el: 'cold', slow: 1 },
-    { id: 'm7', name: 'เคลื่อนย้ายมิติ', t: 'dash', m: 0, ml: 0, mp: 12, cd: 3, req: 30, el: 'arcane' },
-    { id: 'm8', name: 'พายุวิญญาณ', t: 'aoe', m: 4, ml: .45, r: 150, mp: 45, cd: 8, req: 36, el: 'arcane' },
+    { id: 'm1', name: 'ลูกไฟ', t: 'proj', m: 1.3, ml: .15, mp: 6, cd: .5, req: 10, el: 'fire', fx: 'fire/fireball', hitFx: 'explosions/small-explosion' },
+    { id: 'm2', name: 'หอกน้ำแข็ง', t: 'proj', m: 1.1, ml: .13, mp: 7, cd: .7, req: 12, el: 'cold', slow: 1, fx: 'ice/ice-lance', hitFx: 'ice/ice-shatter' },
+    { id: 'm3', name: 'สายฟ้าโซ่', t: 'proj', m: 1.0, ml: .14, mp: 10, cd: 1, req: 15, el: 'bolt', pierce: 3, fx: 'projectiles/laser-bolt', hitFx: 'lightning/zap-hit' },
+    { id: 'm4', name: 'โล่มานา', t: 'buff', buff: { def: 30 }, bl: 8, dur: 20, mp: 20, cd: 30, req: 18, el: 'arcane', fx: 'arcane/rune-circle' },
+    { id: 'm5', name: 'อุกกาบาต', t: 'aoe', m: 2.6, ml: .3, r: 90, mp: 22, cd: 4, req: 22, el: 'fire', fx: 'fire/meteor' },
+    { id: 'm6', name: 'วงแหวนเยือกแข็ง', t: 'nova', m: 1.6, ml: .18, r: 140, mp: 18, cd: 3, req: 26, el: 'cold', slow: 1, fx: 'ice/frost-nova' },
+    { id: 'm7', name: 'เคลื่อนย้ายมิติ', t: 'dash', m: 0, ml: 0, mp: 12, cd: 3, req: 30, el: 'arcane', fx: 'arcane/blink-out', fx2: 'arcane/blink-in' },
+    { id: 'm8', name: 'พายุวิญญาณ', t: 'aoe', m: 4, ml: .45, r: 150, mp: 45, cd: 8, req: 36, el: 'arcane', fx: 'arcane/star-fall' },
   ] },
   ranger: { name: 'นักฆ่า', color: '#3f8f45', stat: 'dex', base: 'bow', skills: [
-    { id: 'r1', name: 'ยิงแม่นยำ', t: 'proj', m: 1.3, ml: .14, mp: 3, cd: .45, req: 10, el: 'phys' },
-    { id: 'r2', name: 'ศรสามดอก', t: 'multi', n: 3, m: .9, ml: .1, mp: 7, cd: .9, req: 12, el: 'phys' },
-    { id: 'r3', name: 'ตาเหยี่ยว', t: 'buff', buff: { crit: 10 }, bl: 2, dur: 20, mp: 15, cd: 30, req: 15, el: 'wind' },
-    { id: 'r4', name: 'ศรเจาะเกราะ', t: 'proj', m: 1.6, ml: .18, mp: 9, cd: 1.2, req: 18, el: 'phys', pierce: 6 },
-    { id: 'r5', name: 'ศรระเบิด', t: 'aoe', m: 2.2, ml: .25, r: 80, mp: 16, cd: 2.5, req: 22, el: 'fire' },
-    { id: 'r6', name: 'ฝนธนู', t: 'aoe', m: 2.8, ml: .3, r: 140, mp: 28, cd: 5, req: 26, el: 'phys' },
-    { id: 'r7', name: 'ก้าวเงา', t: 'dash', m: 0, ml: 0, mp: 10, cd: 3, req: 30, el: 'shadow' },
-    { id: 'r8', name: 'พายุศรเจ็ดทิศ', t: 'multi', n: 7, m: 1.5, ml: .17, mp: 35, cd: 4, req: 36, el: 'wind' },
+    { id: 'r1', name: 'ยิงแม่นยำ', t: 'proj', m: 1.3, ml: .14, mp: 3, cd: .45, req: 10, el: 'phys', fx: 'projectiles/arrow', hitFx: 'impacts/hit-spark' },
+    { id: 'r2', name: 'ศรสามดอก', t: 'multi', n: 3, m: .9, ml: .1, mp: 7, cd: .9, req: 12, el: 'phys', fx: 'projectiles/arrow', hitFx: 'impacts/hit-spark' },
+    { id: 'r3', name: 'ตาเหยี่ยว', t: 'buff', buff: { crit: 10 }, bl: 2, dur: 20, mp: 15, cd: 30, req: 15, el: 'wind', fx: 'status/haste' },
+    { id: 'r4', name: 'ศรเจาะเกราะ', t: 'proj', m: 1.6, ml: .18, mp: 9, cd: 1.2, req: 18, el: 'phys', pierce: 6, fx: 'projectiles/energy-disc', hitFx: 'impacts/crit-hit' },
+    { id: 'r5', name: 'ศรระเบิด', t: 'aoe', m: 2.2, ml: .25, r: 80, mp: 16, cd: 2.5, req: 22, el: 'fire', fx: 'explosions/big-explosion' },
+    { id: 'r6', name: 'ฝนธนู', t: 'aoe', m: 2.8, ml: .3, r: 140, mp: 28, cd: 5, req: 26, el: 'phys', fx: 'impacts/ground-slam' },
+    { id: 'r7', name: 'ก้าวเงา', t: 'dash', m: 0, ml: 0, mp: 10, cd: 3, req: 30, el: 'shadow', fx: 'explosions/smoke-bomb', fx2: 'shadow/shadow-flames' },
+    { id: 'r8', name: 'พายุศรเจ็ดทิศ', t: 'multi', n: 7, m: 1.5, ml: .17, mp: 35, cd: 4, req: 36, el: 'wind', fx: 'projectiles/energy-disc', hitFx: 'impacts/crit-hit' },
   ] },
   knight: { name: 'นักรบ', color: '#b3262e', stat: 'str', base: 'sword', skills: [
-    { id: 'k1', name: 'ฟันทรงพลัง', t: 'melee', hits: 1, m: 1.8, ml: .2, mp: 4, cd: .7, req: 10, el: 'phys' },
-    { id: 'k2', name: 'ตั้งรับเหล็ก', t: 'buff', buff: { def: 40 }, bl: 10, dur: 20, mp: 12, cd: 25, req: 12, el: 'holy' },
-    { id: 'k3', name: 'พุ่งโล่', t: 'dash', m: 1.5, ml: .18, mp: 10, cd: 3, req: 15, el: 'phys' },
-    { id: 'k4', name: 'คลั่งศึก', t: 'buff', buff: { atkP: 25 }, bl: 5, dur: 15, mp: 15, cd: 30, req: 18, el: 'blood' },
-    { id: 'k5', name: 'ฟันกวาดวงเดือน', t: 'nova', m: 2, ml: .22, r: 110, mp: 14, cd: 2, req: 22, el: 'phys' },
-    { id: 'k6', name: 'คำรามศึก', t: 'heal', m: .3, ml: .03, mp: 20, cd: 15, req: 26, el: 'holy' },
-    { id: 'k7', name: 'ค้อนศักดิ์สิทธิ์', t: 'aoe', m: 3, ml: .32, r: 100, mp: 26, cd: 4, req: 30, el: 'holy' },
-    { id: 'k8', name: 'ดาบพิพากษา', t: 'melee', hits: 3, m: 2.2, ml: .26, mp: 35, cd: 5, req: 36, el: 'holy' },
+    { id: 'k1', name: 'ฟันทรงพลัง', t: 'melee', hits: 1, m: 1.8, ml: .2, mp: 4, cd: .7, req: 10, el: 'phys', fx: 'melee/heavy-cleave' },
+    { id: 'k2', name: 'ตั้งรับเหล็ก', t: 'buff', buff: { def: 40 }, bl: 10, dur: 20, mp: 12, cd: 25, req: 12, el: 'holy', fx: 'impacts/shield-block' },
+    { id: 'k3', name: 'พุ่งโล่', t: 'dash', m: 1.5, ml: .18, mp: 10, cd: 3, req: 15, el: 'phys', fx: 'impacts/heavy-landing', fx2: 'impacts/ground-slam' },
+    { id: 'k4', name: 'คลั่งศึก', t: 'buff', buff: { atkP: 25 }, bl: 5, dur: 15, mp: 15, cd: 30, req: 18, el: 'blood', fx: 'status/rage' },
+    { id: 'k5', name: 'ฟันกวาดวงเดือน', t: 'nova', m: 2, ml: .22, r: 110, mp: 14, cd: 2, req: 22, el: 'phys', fx: 'melee/spin-slash' },
+    { id: 'k6', name: 'คำรามศึก', t: 'heal', m: .3, ml: .03, mp: 20, cd: 15, req: 26, el: 'holy', fx: 'holy/blessing' },
+    { id: 'k7', name: 'ค้อนศักดิ์สิทธิ์', t: 'aoe', m: 3, ml: .32, r: 100, mp: 26, cd: 4, req: 30, el: 'holy', fx: 'melee/hammer-smash' },
+    { id: 'k8', name: 'ดาบพิพากษา', t: 'melee', hits: 3, m: 2.2, ml: .26, mp: 35, cd: 5, req: 36, el: 'holy', fx: 'holy/smite' },
   ] },
   acolyte: { name: 'นักบวช', color: '#e0b860', stat: 'int', base: 'staff', skills: [
-    { id: 'a1', name: 'แสงสวรรค์', t: 'proj', m: 1.2, ml: .14, mp: 6, cd: .5, req: 10, el: 'holy' },
-    { id: 'a2', name: 'แสงเยียวยา', t: 'heal', m: .25, ml: .03, mp: 12, cd: 6, req: 12, el: 'holy' },
-    { id: 'a3', name: 'โล่ศักดิ์สิทธิ์', t: 'buff', buff: { def: 35 }, bl: 8, dur: 20, mp: 16, cd: 25, req: 15, el: 'holy' },
-    { id: 'a4', name: 'พรแห่งศรัทธา', t: 'buff', buff: { atkP: 20 }, bl: 4, dur: 20, mp: 18, cd: 30, req: 18, el: 'holy' },
-    { id: 'a5', name: 'คลื่นแสงศักดิ์สิทธิ์', t: 'nova', m: 1.8, ml: .2, r: 130, mp: 16, cd: 3, req: 22, el: 'holy' },
-    { id: 'a6', name: 'ทัณฑ์สวรรค์', t: 'aoe', m: 2.8, ml: .3, r: 110, mp: 26, cd: 4, req: 26, el: 'holy' },
-    { id: 'a7', name: 'พระคุณฟื้นฟู', t: 'heal', m: .4, ml: .04, mp: 24, cd: 12, req: 30, el: 'holy' },
-    { id: 'a8', name: 'วิหารพิพากษา', t: 'aoe', m: 4, ml: .45, r: 150, mp: 45, cd: 8, req: 36, el: 'holy' },
+    { id: 'a1', name: 'แสงสวรรค์', t: 'proj', m: 1.2, ml: .14, mp: 6, cd: .5, req: 10, el: 'holy', fx: 'projectiles/laser-bolt', hitFx: 'holy/feather-burst' },
+    { id: 'a2', name: 'แสงเยียวยา', t: 'heal', m: .25, ml: .03, mp: 12, cd: 6, req: 12, el: 'holy', fx: 'holy/heal' },
+    { id: 'a3', name: 'โล่ศักดิ์สิทธิ์', t: 'buff', buff: { def: 35 }, bl: 8, dur: 20, mp: 16, cd: 25, req: 15, el: 'holy', fx: 'holy/divine-shield' },
+    { id: 'a4', name: 'พรแห่งศรัทธา', t: 'buff', buff: { atkP: 20 }, bl: 4, dur: 20, mp: 18, cd: 30, req: 18, el: 'holy', fx: 'holy/blessing' },
+    { id: 'a5', name: 'คลื่นแสงศักดิ์สิทธิ์', t: 'nova', m: 1.8, ml: .2, r: 130, mp: 16, cd: 3, req: 22, el: 'holy', fx: 'holy/sunburst' },
+    { id: 'a6', name: 'ทัณฑ์สวรรค์', t: 'aoe', m: 2.8, ml: .3, r: 110, mp: 26, cd: 4, req: 26, el: 'holy', fx: 'holy/smite' },
+    { id: 'a7', name: 'พระคุณฟื้นฟู', t: 'heal', m: .4, ml: .04, mp: 24, cd: 12, req: 30, el: 'holy', fx: 'holy/heal-aoe' },
+    { id: 'a8', name: 'วิหารพิพากษา', t: 'aoe', m: 4, ml: .45, r: 150, mp: 45, cd: 8, req: 36, el: 'holy', fx: 'holy/holy-pillar' },
   ] },
 };
 const SKILL_MAX = 10;

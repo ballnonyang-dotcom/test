@@ -90,6 +90,7 @@ function drawGameFx() {
       ctx.globalAlpha = .7; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, f.r * k, f.r * .45 * k, 0, 0, 7); ctx.stroke(); ctx.restore();
       if (VIS.q >= 1) drawRuneCircle(x, y, f.r * .95, f.c, .25 + k * .3, G.t * 1.5);
     } else if (f.k === 'boom') { if (!f._v) { f._v = 1; VFX.explode(f.x, f.y, f.c, f.r); }
+      if (f.noFx) continue;
       if (typeof FXP !== 'undefined' && FXP.ready()) FXP.at(ctx, 'burst', f.c, x, y + 6, k, { s: f.r / 90, life: f.life, seed: f.x * .01 });
       else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, f.c, x, y, f.r * (1 + k * .4), (1 - k) * .9); ctx.restore(); }
     } else if (f.k === 'ring' && typeof FXP !== 'undefined' && FXP.ready()) { FXP.at(ctx, 'nova', f.c, x, y, k, { s: .55, life: f.life, seed: f.x * .01 });

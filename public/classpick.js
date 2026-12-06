@@ -18,12 +18,12 @@ const CP = {
   },
   renderMain() {
     const M = CLASS_UI.MAIN, sel = M.find(m => m.id === CP.selMain), peek = CP.peek && CLASS_UI.SUB[CP.peek];
-    let h = `<div class="cp-head"><h2>เลือกอาชีพหลัก<small>Lv ${CLASS_PICK_LV} · Character Class Selection</small></h2>
-      <p>อาชีพหลักมี 4 สาย · แต่ละสายมีสายย่อย 3 สาย (เลือกได้ที่ Lv ${SUB_PICK_LV})<br>คลิกการ์ดสายย่อยเพื่อดูสกิลทั้ง 10 ของสายนั้น</p></div><div class="cp-cols">`;
+    let h = `<div class="cp-head"><h2>เลือกอาชีพหลัก<small>Job Lv ${CLASS_PICK_LV} · Character Class Selection</small></h2>
+      <p>อาชีพหลักมี 4 สาย · แต่ละสายมีสายย่อย 3 สาย (เลือกได้ที่ Job Lv ${SUB_PICK_LV})<br>คลิกการ์ดสายย่อยเพื่อดูสกิลทั้ง 10 ของสายนั้น</p></div><div class="cp-cols">`;
     for (const m of M) {
       h += `<div class="cp-col ${m.id === CP.selMain ? 'on' : ''}" style="--cc:${m.color}">
         <button class="cp-main" data-cp="main" data-id="${m.id}" aria-label="${m.th} ${m.en}" aria-pressed="${m.id === CP.selMain}"><img src="${CP.img(m.id)}" alt="" draggable="false"><span class="chk">✓ เลือกอยู่</span></button>`;
-      for (const sid of m.subs) h += `<button class="cp-sub ${sid === CP.peek ? 'on' : ''}" data-cp="peek" data-id="${sid}" aria-label="${CLASS_UI.SUB[sid].en}"><img src="${CP.img(sid)}" alt="" draggable="false"><span class="lk">🔒 Lv ${SUB_PICK_LV}</span></button>`;
+      for (const sid of m.subs) h += `<button class="cp-sub ${sid === CP.peek ? 'on' : ''}" data-cp="peek" data-id="${sid}" aria-label="${CLASS_UI.SUB[sid].en}"><img src="${CP.img(sid)}" alt="" draggable="false"><span class="lk">🔒 Job Lv ${SUB_PICK_LV}</span></button>`;
       h += '</div>';
     }
     h += '</div>';
@@ -38,12 +38,12 @@ const CP = {
   // ---------- Lv 35: เลือกสายย่อย ----------
   openSub() {
     const p = G.p, m = p && MAIN_OF_CORE[p.cls];
-    if (!m || p.lv < SUB_PICK_LV || p.sub) return;
+    if (!m || p.jlv < SUB_PICK_LV || p.sub) return;
     CP.selSub = null; $('#classPick').hidden = true; $('#subPick').hidden = false; CP.renderSub(); CP.syncBtn();
   },
   renderSub() {
     const m = MAIN_OF_CORE[G.p.cls], sel = CP.selSub && CLASS_UI.SUB[CP.selSub];
-    let h = `<div class="cp-head" style="border-bottom-color:${m.color}66"><h2>เลือกสายย่อยของ${m.th}<small>Lv ${SUB_PICK_LV} · ${m.en} Specialization</small></h2>
+    let h = `<div class="cp-head" style="border-bottom-color:${m.color}66"><h2>เลือกสายย่อยของ${m.th}<small>Job Lv ${SUB_PICK_LV} · ${m.en} Specialization</small></h2>
       <p>เลือกแล้วเปลี่ยนไม่ได้ · ดูสกิลทั้ง 10 ของแต่ละสายก่อนตัดสินใจ</p></div>
       <div class="sp-cards" style="--cc:${m.color}">`;
     for (const sid of m.subs) { const s = CLASS_UI.SUB[sid];
@@ -63,7 +63,7 @@ const CP = {
   },
   confirmSub() {
     const p = G.p, m = MAIN_OF_CORE[p.cls], s = CP.selSub && CLASS_UI.SUB[CP.selSub];
-    if (!s || !m || p.lv < SUB_PICK_LV || p.sub || SUB_PARENT[s.id] !== m.id) return; // เงื่อนไขเลเวล + ต้องเป็นสายย่อยของอาชีพนี้เท่านั้น
+    if (!s || !m || p.jlv < SUB_PICK_LV || p.sub || SUB_PARENT[s.id] !== m.id) return; // เงื่อนไขเลเวล + ต้องเป็นสายย่อยของอาชีพนี้เท่านั้น
     p.sub = s.id; if (typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[s.id] && SUB_SKILLS[s.id][0]) { const sk = SUB_SKILLS[s.id][0]; p.skills[sk.id] = 1; const j = p.hotbar.indexOf(null); if (j >= 0) p.hotbar[j] = sk.id; } CP.close(); fxRing(p.x, p.y, m.color);
     UI.toast('คุณเลือกสาย ' + s.en + ' (' + s.th + ') แล้ว!'); note('สายย่อย: ' + s.en + ' · ' + s.th, m.color);
     if (typeof saveGame === 'function') saveGame();
@@ -74,7 +74,7 @@ const CP = {
   // ปุ่มลอย "เลือกสายย่อย" แสดงเมื่อถึง Lv 35 แล้วยังไม่ได้เลือก (หลังกด "ไว้ทีหลัง")
   syncBtn() {
     const p = typeof G !== 'undefined' && G && G.p, b = $('#subBtn'); if (!b) return;
-    b.hidden = !(p && p.lv >= SUB_PICK_LV && p.cls !== 'novice' && !p.sub && $('#subPick').hidden && $('#classPick').hidden && !$('#hud').hidden);
+    b.hidden = !(p && p.jlv >= SUB_PICK_LV && p.cls !== 'novice' && !p.sub && $('#subPick').hidden && $('#classPick').hidden && !$('#hud').hidden);
   },
 
   bind() {
