@@ -88,9 +88,9 @@ function onNet(m) {
     case 'pj': if (G && near(m.x, m.y)) G.proj.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, dmg: 0, el: m.el, life: m.life, pierce: 0, hitSet: new Set(), r: m.r, fx: m.fx || null, ghost: 1 }); break;
     case 'boss': NET.bosses[m.z] = m; applyBoss(m); break;
     case 'pxp': if (G && !G.p.dead && Math.hypot(G.p.x - m.x, G.p.y - m.y) < 900) { gainXp(m.xp); floatText(G.p.x, G.p.y - 70, '+' + fmt(m.xp) + ' XP ปาร์ตี้', '#7aff9a'); } break;
-    case 'party': NET.party = (m.members || []).filter(x => x.id !== NET.id); NET.partyLead = m.lead || 0; if (!NET.party.length) hideInvite(); break;
-    case 'party_invite': showInvite(m.from, m.ttl); break;
-    case 'top': NET.top = m.top || []; NET.onlineList = m.online || []; if (UI.open === 'rank') UI.refresh(); break;
+    case 'party': NET.party = (m.members || []).filter(x => x.id !== NET.id); NET.partyLead = m.lead || 0; if (!NET.party.length) hideInvite(); updatePartyUi(); break;
+    case 'party_invite': showInvite(m.from, m.ttl); NET.invite = { from: m.from, until: Date.now() + (+m.ttl || 60) * 1000 }; updatePartyUi(); break;
+    case 'top': NET.top = m.top || []; NET.onlineList = m.online || []; if (UI.open === 'rank') UI.refresh(); updatePartyUi(); break;
     case 'mk_list': case 'mk_mail': case 'mk_mailcount': case 'mk_notify': case 'mk_err': case 'mk_listed': case 'mk_bought': case 'mk_cancelled': case 'mk_claimed': if (typeof MK !== 'undefined') MK.onMsg(m); break; // ตลาดกลาง (market.js)
     case 'saved': NET.savedAt = Date.now(); if (G && NET.session) rosterUpsert(NET.session.name, NET.session.token, G.p, 1); break;
   }
@@ -124,6 +124,7 @@ function netFx(kind, el, x, y, o) { if (NET.logged) nsend({ t: 'fx', k: kind, fx
 function netProj(b) { if (NET.logged) nsend({ t: 'pj', x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), el: b.el, r: b.r, life: b.life, fx: b.fx || '' }); }
 
 function setNet() {
+  if (typeof updatePartyUi === 'function') updatePartyUi();
   const srv = window.SELECTED_SERVER || 'Nava';
   const el = document.getElementById('netst');
   if (el) { el.textContent = srv + ' · ' + NET.status; el.dataset.on = NET.status === 'ออนไลน์' ? '1' : '0'; }
@@ -155,7 +156,7 @@ function otherHp(o) { const x = o.x - cam.x, y = o.y - cam.y + 12; ctx.fillStyle
 
 // ---------- ป๊อปอัปคำชวนเข้าปาร์ตี้ (ปุ่มรับ/ปฏิเสธ) ----------
 let _invBox = null, _invTimer = 0;
-function hideInvite() { if (_invBox) { _invBox.remove(); _invBox = null; } clearTimeout(_invTimer); }
+function hideInvite() { if (_invBox) { _invBox.remove(); _invBox = null; } clearTimeout(_invTimer); if (NET.invite) { NET.invite = null; if (typeof updatePartyUi === 'function') updatePartyUi(); } }
 function showInvite(from, ttl) {
   hideInvite();
   const box = document.createElement('div');

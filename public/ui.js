@@ -308,7 +308,7 @@ const PANELS = {
     if (n.id === 'trader') h += `<button data-act="openShop">เปิดร้านค้า</button>`;
     if (n.id === 'mali') h += `<button data-act="openSmith">เปิดโต๊ะช่าง (รูน · เจาะรู · ตีบวก)</button>`;
     return h + '</div></div>'; },
-  help() { return `<div class="row"><div class="col"><h3>ควบคุม</h3><div class="kv"><span>คลิกซ้าย</span><b>เดิน / โจมตี / คุย NPC / เก็บสมุนไพร</b><span>คลิกขวา</span><b>ใช้สกิลช่อง 1 ที่ตำแหน่งเมาส์ (ขณะเล็ง = ยกเลิก)</b><span>WASD / ลูกศร</span><b>เดิน</b><span>1–0, -, =</span><b>เลือกสกิล → โหมดเล็ง (เล็งพื้น/ทิศทาง/เส้นตรง/วงรัศมี/ล็อกเป้า) แล้วคลิกซ้ายยืนยัน · Shift+ปุ่ม = ร่ายทันทีที่เมาส์</b><span>Q / E / R</span><b>ยาแดง / ยาฟ้า / ยาม่วง</b><span>F</span><b>กินสมุนไพร / คุย / เก็บของใกล้ตัว</b><span>I</span><b>กระเป๋า</b><span>C</span><b>สเตตัส</b><span>K</span><b>สกิล</b><span>J</span><b>ภารกิจ</b><span>T</span><b>เปิด/ปิดออโต้</b><span>P</span><b>ตั้งค่าออโต้ (รวมวงล่า)</b><span>Enter</span><b>แชตออนไลน์</b><span>Esc</span><b>ปิดหน้าต่าง</b></div></div>
+  help() { return `<div class="row"><div class="col"><h3>ควบคุม</h3><div class="kv"><span>คลิกซ้าย</span><b>เดิน / โจมตี / คุย NPC / เก็บสมุนไพร</b><span>คลิกขวา</span><b>ใช้สกิลช่อง 1 ที่ตำแหน่งเมาส์ (ขณะเล็ง = ยกเลิก)</b><span>WASD / ลูกศร</span><b>เดิน</b><span>1–0, -, =</span><b>เลือกสกิล → โหมดเล็ง (เล็งพื้น/ทิศทาง/เส้นตรง/วงรัศมี/ล็อกเป้า) แล้วคลิกซ้ายยืนยัน · Shift+ปุ่ม = ร่ายทันทีที่เมาส์</b><span>Q / E / R</span><b>ยาแดง / ยาฟ้า / ยาม่วง</b><span>F</span><b>กินสมุนไพร / คุย / เก็บของใกล้ตัว</b><span>I</span><b>กระเป๋า</b><span>C</span><b>สเตตัส</b><span>K</span><b>สกิล</b><span>J</span><b>ภารกิจ</b><span>T</span><b>เปิด/ปิดออโต้</b><span>O</span><b>ตั้งค่าออโต้ (รวมวงล่า)</b><span>P</span><b>ปาร์ตี้ (ดูสมาชิก/ชวน/เตะ)</b><span>Enter</span><b>แชตออนไลน์</b><span>Esc</span><b>ปิดหน้าต่าง</b></div></div>
     <div class="col"><h3>ระบบ</h3><p>เลเวลสูงสุด 50 · ได้ 5 แต้มสเตตัสและ 1 แต้มสกิลต่อเลเวล · เลเวล 10 เลือกอาชีพ · เลเวล 25 และ 40 ได้สกิลสุ่ม</p><p>สกุลเงิน: <span class="gold">ทอง</span> ใช้ซื้อขายและจ้างช่าง · <span class="soul">เศษวิญญาณ</span> ได้จากมอนสุดยอด บอส และการแยกชิ้น ใช้ถอดรูนและสุ่มสกิล</p><p>รูน 20 ชนิด ใส่ในอุปกรณ์ที่มีรู ใส่ครบตามลำดับจะได้คำรูน</p><p>ออนไลน์: ผู้เล่นที่เปิดหน้านี้พร้อมกันจะเห็นกันและแชตกันได้</p></div></div>`; },
 };
 function skillDesc(sk, lv) {
@@ -330,6 +330,7 @@ function pay(gold, mats) { const p = G.p; if (p.gold < gold) { UI.toast('ทอ�
 function onPanelClick(e) {
   const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act, i = +el.dataset.i, p = G.p; if (a === 'none') return;
   if (typeof handleGMPanelClick === 'function' && handleGMPanelClick(el, a)) return;
+  if (typeof handlePartyPanelClick === 'function' && handlePartyPanelClick(el, a)) return;
   const gear = smithGear(), sel = UI.sel != null ? gear[UI.sel] : null;
   switch (a) {
     case 'inv': if (UI.trashMode) askTrash(i); else useInv(i); break; case 'eq': unequip(SLOTS[i]); break;

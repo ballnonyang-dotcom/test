@@ -373,7 +373,8 @@ button.bad { background:#4a1014 !important; border-color:#ff4a4a !important; col
       <button data-open="char" data-title="ตัวละคร">ตัวละคร <b>C</b></button>
       <button data-open="skills" data-title="สกิล">สกิล <b>K</b></button>
       <button data-open="quest" data-title="ภารกิจ">ภารกิจ <b>J</b></button>
-      <button data-open="auto" data-title="ออโต้เพลย์">ออโต้ <b>P</b></button>
+      <button data-open="auto" data-title="ออโต้เพลย์">ออโต้ <b>O</b></button>
+      <button data-open="party" data-title="ปาร์ตี้">ปาร์ตี้ <i id="pcnt"></i><b>P</b></button>
       <button data-open="rank" data-title="ออนไลน์และอันดับ">ออนไลน์ <b>L</b></button>
       <button data-open="market" data-title="ตลาดกลาง">ตลาดกลาง <b>M</b></button>
       <button data-open="help" data-title="วิธีเล่น">วิธีเล่น <b>H</b></button>
@@ -455,27 +456,43 @@ button.bad { background:#4a1014 !important; border-color:#ff4a4a !important; col
     <div class="st-marquee"><div class="st-track"><span>★ ลงสำรวจห้วงมืด</span><span>★ ปราบบอส รับของหายาก</span><span>★ เล่นกับเพื่อนผ่านเบราว์เซอร์</span><span>★ DARK LIGHTHOUSE ONLINE</span><span>★ ลงสำรวจห้วงมืด</span><span>★ ปราบบอส รับของหายาก</span><span>★ เล่นกับเพื่อนผ่านเบราว์เซอร์</span><span>★ DARK LIGHTHOUSE ONLINE</span></div></div>
   </div>
 </div>
-<script src="data.js"></script>
-<script src="classes.js"></script>
-<script src="art.js"></script>
-<script src="sprites.js"></script>
-<script src="vis.js"></script>
-<script src="world.js"></script>
+<style>
+/* ===== เมนูปาร์ตี้ ===== */
+#menu [data-open="party"] { --ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='5.5' cy='5' r='2.6' fill='%23e8c25a'/%3E%3Ccircle cx='11' cy='5.6' r='2.2' fill='%23b8862a'/%3E%3Cpath d='M0.5 14c0-3.4 2.3-5 5-5s5 1.6 5 5zM9.6 9.4c2.8-.3 5.4 1 5.4 4.6h-3.6c0-1.9-.7-3.4-1.8-4.6z' fill='%23e8c25a'/%3E%3C/svg%3E"); }
+#menu i { font-style:normal; font-size:11px; color:#7aff9a; font-variant-numeric:tabular-nums; }
+.pty-head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:8px; } .pty-head h3 { margin:0; }
+.pty-cnt { display:inline-block; margin-left:6px; padding:0 8px; border:1px solid #7aff9a; color:#7aff9a; border-radius:10px; font-size:14px; font-variant-numeric:tabular-nums; }
+.pty-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.pty-slot { padding:8px 10px; background:#16130f; border:1px solid #2a241c; min-height:62px; } .pty-slot.lead { border-color:#e8c25a; }
+.pty-slot.empty { display:flex; align-items:center; justify-content:center; color:#6a5e4a; border-style:dashed; }
+.pty-nm { font-weight:600; } .pty-lv { color:var(--mut); font-size:12px; margin:2px 0 4px; }
+.pty-hp { height:6px; background:#300; } .pty-hp i { display:block; height:100%; background:#d02020; }
+.pty-acts { display:flex; gap:6px; margin-top:6px; }
+.pty-inv { padding:8px 10px; margin-bottom:8px; border:1px solid #7aff9a; background:#0d1f12; }
+.pty-onl { max-height:150px; overflow:auto; } .pty-ol { display:flex; justify-content:space-between; align-items:center; padding:3px 8px; border-bottom:1px solid #2a241c; }
+</style>
+<script src="data.js?v=28b"></script>
+<script src="classes.js?v=28b"></script>
+<script src="art.js?v=28b"></script>
+<script src="sprites.js?v=28b"></script>
+<script src="vis.js?v=28b"></script>
+<script src="world.js?v=28b"></script>
 <script type="module" src="pixelfx-bridge.js"></script>
-<script src="fxpack.js"></script>
-<script src="fx2.js"></script>
-<script src="game.js"></script>
-<script src="update.js"></script>
-<script src="render.js"></script>
-<script src="hud.js"></script>
-<script src="aim.js"></script>
-<script src="ui.js"></script>
-<script src="skilltree.js"></script>
-<script src="classpick.js"></script>
-<script src="net.js"></script>
-<script src="market.js"></script>
-<script src="gm.js"></script>
-<script src="start_fx.js"></script>
-<script src="main.js"></script>
+<script src="fxpack.js?v=28b"></script>
+<script src="fx2.js?v=28b"></script>
+<script src="game.js?v=28b"></script>
+<script src="update.js?v=28b"></script>
+<script src="render.js?v=28b"></script>
+<script src="hud.js?v=28b"></script>
+<script src="aim.js?v=28b"></script>
+<script src="ui.js?v=28b"></script>
+<script src="skilltree.js?v=28b"></script>
+<script src="classpick.js?v=28b"></script>
+<script src="net.js?v=28b"></script>
+<script src="market.js?v=28b"></script>
+<script src="party.js?v=28b"></script>
+<script src="gm.js?v=28b"></script>
+<script src="start_fx.js?v=28b"></script>
+<script src="main.js?v=28b"></script>
 </body>
 </html>
