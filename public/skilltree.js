@@ -55,7 +55,7 @@ PANELS.skills = function () {
   const sel = UI.stSel && stFind(UI.stSel), si = sel && stInfo(sel);
   // ด้านบน: เลเวลและแต้มสกิล
   const xpk = p.lv >= MAX_LV ? 1 : clamp(p.xp / xpNeed(p.lv), 0, 1), jxk = p.jlv >= MAX_JLV ? 1 : clamp(p.jxp / jxpNeed(p.jlv), 0, 1);
-  let h = `<div class="stw" style="--pc:${glow}"><div class="st-top">
+  let h = `<div class="stw" style="--pc:${glow}"><div class="stw-top">
     <div class="st-lv"><small>เลเวล</small><b>${p.lv}</b></div><div class="st-lv job"><small>Job Lv</small><b>${p.jlv}</b></div>
     <div class="st-who"><b>${esc(p.name)}</b> · <span style="color:${CLASSES[p.cls].color}">${clsLabel(p)}</span>
       <div class="st-xp"><i style="width:${(xpk * 100).toFixed(1)}%"></i></div><small class="mut">EXP ${fmt(p.xp)} / ${p.lv >= MAX_LV ? 'สูงสุด' : fmt(xpNeed(p.lv))} (+${STAT_PTS_PER_LV} แต้มสเตตัส/เวล)</small>

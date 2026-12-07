@@ -46,7 +46,7 @@ function onNet(m) {
   switch (m.t) {
     case 'err': loginMsg(m.why, true); if (m.resume) { storeSession(null); NET.session = null; if (!NET.logged && NET.resumeName) { rosterClearToken(NET.resumeName); renderRoster(); openCreate('login', NET.resumeName); } if (NET.logged) { chatLine(null, m.why, '#ff8a8a'); NET.logged = false; } } break;
     case 'kicked': NET.kicked = true; alert(m.why); break;
-    case 'welcome': { NET.party = []; NET.partyLead = 0; hideInvite();
+    case 'welcome': { NET.party = []; NET.partyLead = 0; hideInvite(); if (typeof TR !== 'undefined') { TR.tid = 0; TR.invite = null; TR.last = ''; }
       NET.id = m.id; NET.session = { name: m.name, token: m.token }; storeSession(NET.session); NET.top = m.top || []; rosterUpsert(m.name, m.token, m.save && m.save.p);
       const first = !NET.logged; NET.logged = true; NET.status = 'ออนไลน์'; setNet();
       G && G.others && G.others.clear();
@@ -91,6 +91,7 @@ function onNet(m) {
     case 'party': NET.party = (m.members || []).filter(x => x.id !== NET.id); NET.partyLead = m.lead || 0; if (!NET.party.length) hideInvite(); updatePartyUi(); break;
     case 'party_invite': showInvite(m.from, m.ttl); NET.invite = { from: m.from, until: Date.now() + (+m.ttl || 60) * 1000 }; updatePartyUi(); break;
     case 'top': NET.top = m.top || []; NET.onlineList = m.online || []; if (UI.open === 'rank') UI.refresh(); updatePartyUi(); break;
+    case 'tr_invite': case 'tr_sent': case 'tr_err': case 'tr_open': case 'tr_state': case 'tr_commit': case 'tr_close': if (typeof trOnMsg === 'function') trOnMsg(m); break; // แลกเปลี่ยน (trade.js)
     case 'mk_list': case 'mk_mail': case 'mk_mailcount': case 'mk_notify': case 'mk_err': case 'mk_listed': case 'mk_bought': case 'mk_cancelled': case 'mk_claimed': if (typeof MK !== 'undefined') MK.onMsg(m); break; // ตลาดกลาง (market.js)
     case 'saved': NET.savedAt = Date.now(); if (G && NET.session) rosterUpsert(NET.session.name, NET.session.token, G.p, 1); break;
   }

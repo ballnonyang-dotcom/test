@@ -50,7 +50,7 @@ function bindInput() {
     if (e.key === 'Enter') { for (const kk in KEYS) KEYS[kk] = false; chat.focus(); e.preventDefault(); return; }
     KEYS[k] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     const hkIdx = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='].indexOf(k); if (hkIdx >= 0) { const id = G.p.hotbar[hkIdx]; if (id) castAtCursor(id, e.shiftKey); }
-    const P = { l: ['rank', 'ออนไลน์และอันดับ'], m: ['market', 'ตลาดกลาง'], i: ['inv', 'กระเป๋าและอุปกรณ์'], c: ['char', 'ตัวละคร'], k: ['skills', 'สกิล'], j: ['quest', 'ภารกิจ'], o: ['auto', 'ออโต้เพลย์'], p: ['party', 'ปาร์ตี้'], h: ['help', 'วิธีเล่น'] };
+    const P = { l: ['rank', 'ออนไลน์และอันดับ'], m: ['market', 'ตลาดกลาง'], i: ['inv', 'กระเป๋าและอุปกรณ์'], c: ['char', 'ตัวละคร'], k: ['skills', 'สกิล'], j: ['quest', 'ภารกิจ'], o: ['auto', 'ออโต้เพลย์'], p: ['party', 'ปาร์ตี้'], x: ['trade', 'แลกเปลี่ยน'], h: ['help', 'วิธีเล่น'] };
     if (P[k]) UI.toggle(...P[k]);
     if (k === 'g' && typeof isGMLocal === 'function' && isGMLocal()) UI.toggle('gm', '✦ The Admin Grimoire Console');
     if (k === 'q') useBelt(0); if (k === 'e') useBelt(1); if (k === 'r') useBelt(2); if (k === 'f') interactNear();
