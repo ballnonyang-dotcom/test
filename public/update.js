@@ -42,7 +42,7 @@ function routeVia(t) {
   return t;
 }
 function portalTick(dt) {
-  const p = G.p; G.tpCd = Math.max(0, (G.tpCd || 0) - dt); if (G.tpCd > 0 || p.dead) return;
+  const p = G.p; G.tpCd = Math.max(0, (G.tpCd || 0) - dt); if (G.tpCd > 0 || p.dead || p.jailed) return;
   for (const pt of PORTALS) if (Math.hypot(p.x - pt.x * TILE, p.y - pt.y * TILE) < 26) {
     if (pt.lv && p.lv < pt.lv) { note('ประตูนี้ต้องการเลเวล ' + pt.lv, '#c44'); G.tpCd = 2.5; return; }
     playFx('pillar', 'arcane', p.x, p.y + 4, { s: .6 }); p.x = pt.to[0] * TILE; p.y = pt.to[1] * TILE; G.moveTo = null; G.path = []; G.target = null; G.tpCd = 1.2;
@@ -62,7 +62,14 @@ function update(dt) {
   for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
   p.buffs = p.buffs.filter(b => (b.t -= dt) > 0);
   if (p.dead) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = TOWN_SPAWN.tx * TILE; p.y = TOWN_SPAWN.ty * TILE; p.hp = ST.maxHp; p.mp = ST.maxMp; note('ฟื้นคืนชีพที่หมู่บ้าน', '#ccc'); } return tickWorld(dt); }
-  p.hp = Math.min(ST.maxHp, p.hp + ST.maxHp * .008 * (1 + ST.vit / 100) * dt * (inTown() ? 6 : 1)); p.mp = Math.min(ST.maxMp, p.mp + ST.maxMp * .02 * (1 + ST.int / 100) * dt * (inTown() ? 4 : 1));
+  if (typeof isGMPlayer === 'function' && isGMPlayer(p)) { p.hp = ST.maxHp; p.mp = ST.maxMp; p.dead = 0; }
+  else { p.hp = Math.min(ST.maxHp, p.hp + ST.maxHp * .008 * (1 + ST.vit / 100) * dt * (inTown() ? 6 : 1)); p.mp = Math.min(ST.maxMp, p.mp + ST.maxMp * .02 * (1 + ST.int / 100) * dt * (inTown() ? 4 : 1)); }
+  if (p.jailed && !(typeof isGMPlayer === 'function' && isGMPlayer(p))) {
+    p.auto.on = false;
+    p.x = clamp(p.x, GM_CFG.jailBounds.x0, GM_CFG.jailBounds.x1);
+    p.y = clamp(p.y, GM_CFG.jailBounds.y0, GM_CFG.jailBounds.y1);
+  }
+  if (typeof tickGM === 'function') tickGM(dt);
   p.atkAnim = Math.max(0, (p.atkAnim || 0) - dt); p.castAnim = Math.max(0, (p.castAnim || 0) - dt); p.immortal = Math.max(0, (p.immortal || 0) - dt); portalTick(dt); p.hurt = Math.max(0, (p.hurt || 0) - dt);
   // โซนปัจจุบัน
   const z = zoneAt((p.x / TILE) | 0, (p.y / TILE) | 0); if (z && z !== G.zone) { G.zone = z; UI.zoneBanner(z); questEvent('reach', z.id); }
@@ -102,10 +109,10 @@ function tickWorld(dt) {
     if (m.stun > 0) { m.stun = Math.max(0, m.stun - dt); continue; }
     const spd = m.spd * (m.slow > 0 ? .5 : 1); if (m.slow > 0) m.slow -= dt;
     const dp = dist(m, p), dh = dist(m, m.home);
-    if (m.state === 'idle') { if (!p.dead && dp < (m.boss ? 260 : 200) && !inTown()) m.state = 'chase';
+    if (m.state === 'idle') { if (!p.dead && !p.vanish && dp < (m.boss ? 260 : 200) && !inTown()) m.state = 'chase';
       m.wt -= dt; if (m.wt <= 0) { m.wt = rnd(2, 5); m.wx = m.home.x + rnd(-90, 90); m.wy = m.home.y + rnd(-90, 90); } stepMove(m, m.wx, m.wy, spd * .35, dt); }
     else if (m.state === 'chase') {
-      if (p.dead || dh > 520 || inTown()) { m.state = 'return'; continue; }
+      if (p.dead || p.vanish || dh > 520 || inTown()) { m.state = 'return'; continue; }
       if (m.boss && dp < 360 && (m.skillCd || 0) <= 0 && !p.dead) { bossSpecial(m, MON[m.type]); m.skillCd = m.hp < m.maxHp * .5 ? 3.6 : 5.0; m.cd = Math.max(m.cd, 1.0); }
       if (dp > m.range) stepMove(m, p.x, p.y, spd, dt);
       else if (m.cd <= 0) { m.cd = m.boss ? 1.15 : 1.4; m.atkA = .25;

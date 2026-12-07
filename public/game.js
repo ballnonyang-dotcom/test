@@ -160,8 +160,14 @@ function stats(p) {
     }
   }
   for (const b of p.buffs) add(b.s);
-  const main = CLASSES[p.cls].stat;
+  const main = (CLASSES[p.cls] && CLASSES[p.cls].stat) || 'int';
   s.maxHp = Math.round(70 + p.lv * 12 + s.vit * 11 + s.hp); s.maxMp = Math.round(25 + p.lv * 3 + s.int * 5 + s.mp);
+  if (typeof isGMPlayer === 'function' && isGMPlayer(p)) {
+    s.maxHp = 999999999; s.maxMp = 999999999; s.hp = s.maxHp; s.mp = s.maxMp;
+    s.ppower = 999999; s.mpower = 999999; s.power = 999999; s.armor = 999999;
+    s.moveSpd = 320; s.dodge = 100; s.dmgRed = 100; s.crit = 100; s.acc = 9999; s.aspd = 200; s.castMul = 0.25; s.rangeBonus = 180; s.ranged = true;
+    return s;
+  }
   if (s.lowHpAtkP && p.hp > 0 && p.hp < s.maxHp * .5) s.atkP += s.lowHpAtkP;
   // STR = กายภาพ · INT = เวท · DEX = ตีไกล/แม่นยำ/ลดเวลาร่าย · AGI = ตีไว/หลบ · VIT = HP/เกราะ
   const base = s.wdmg + s.atk + p.lv, mul = 1 + s.atkP / 100;
@@ -276,7 +282,8 @@ function pickupTick(dt) {
       if (ok) G.drops.splice(i, 1); } }
 }
 function hurtPlayer(raw, from, el) {
-  const p = G.p; if (p.dead) return; if (from !== 'aoe' && Math.random() * 100 < ST.dodge) { floatText(p.x, p.y - 50, 'หลบ!', '#9fe0ff'); return; } // หลบหลีก (AGI)
+  const p = G.p; if (p.dead) return;
+  if (typeof isGMPlayer === 'function' && isGMPlayer(p)) { floatText(p.x, p.y - 54, 'INVINCIBLE', '#ffd84a'); return; } if (from !== 'aoe' && Math.random() * 100 < ST.dodge) { floatText(p.x, p.y - 50, 'หลบ!', '#9fe0ff'); return; } // หลบหลีก (AGI)
   let red = Math.min(65, ST.dmgRed || 0);
   if ((el === 'dark' || el === 'shadow') && ST.darkResist) red = Math.min(75, red + ST.darkResist);
   const d = Math.max(1, Math.round(raw * (1 - red / 100) * 100 / (100 + ST.armor) * rnd(.85, 1.15)));
@@ -309,7 +316,7 @@ function grantRandomSkill() {
   const p = G.p, sk = randomSkill(p.jlv); p.rand.push(sk); p.skills[sk.id] = 1; const i = p.hotbar.indexOf(null); if (i >= 0) p.hotbar[i] = sk.id;
   note('สุ่มได้สกิลใหม่: ' + sk.name, '#ff9a3a'); UI.toast('สกิลลับปลดล็อก: ' + sk.name);
 }
-function allSkills(p) { return [...CLASSES.novice.skills, ...(p.cls !== 'novice' ? CLASSES[p.cls].skills : []), ...(p.sub && typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[p.sub] ? SUB_SKILLS[p.sub] : []), ...p.rand]; }
+function allSkills(p) { if (p.cls === 'gm' && CLASSES.gm) return [...CLASSES.gm.skills]; return [...CLASSES.novice.skills, ...(p.cls !== 'novice' && CLASSES[p.cls] ? CLASSES[p.cls].skills : []), ...(p.sub && typeof SUB_SKILLS !== 'undefined' && SUB_SKILLS[p.sub] ? SUB_SKILLS[p.sub] : []), ...p.rand]; }
 function getSkill(id) { return allSkills(G.p).find(s => s.id === id); }
 
 // ---------- ร่ายสกิล ----------
@@ -332,6 +339,7 @@ function shoot(x, y, tx, ty, dmg, el, o) {
 }
 function skillMpCost(sk) { return Math.max(0, Math.round((sk.mp || 0) * (1 - Math.min(50, (ST && ST.mpCostRed) || 0) / 100))); }
 function castSkill(id, tx, ty, aim) { // aim = { fixed:true, lock:monster } จากระบบเล็ง (aim.js) · ไม่ส่ง = ร่ายแบบเดิม (ออโต้)
+  if (String(id).startsWith('gm_') && typeof useGMSkill === 'function') return useGMSkill(id, tx, ty);
   const p = G.p, sk = getSkill(id); if (!sk || p.dead) return false; if (sk.t === 'passive') return false; const lv = p.skills[id] || 0;
   if (lv < 1) { note('ยังไม่ได้เรียนสกิลนี้', '#aaa'); return false; }
   if (p.casting) return false;

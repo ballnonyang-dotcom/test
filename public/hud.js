@@ -83,25 +83,39 @@ function portraitFrame() { return cached('portrait', 96, 104, (g) => { g.transla
   // ธงห้อยใต้กรอบ
   g.fillStyle = '#2a0e30'; g.beginPath(); g.moveTo(-11, 34); g.lineTo(11, 34); g.lineTo(11, 54); g.lineTo(0, 48); g.lineTo(-11, 54); g.fill(); g.strokeStyle = GOLD[2]; g.lineWidth = 1.5; g.stroke(); gem(g, 0, 42, 3, '#b46bff'); }); }
 function drawPlayerPlate(p) {
+  const gm = typeof isGMPlayer === 'function' && isGMPlayer(p);
   const cx = 52, cy = 50, im = SPR.hero[p.look] || SPR.hero.novice;
-  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 33, 0, 7); ctx.clip(); const bg = ctx.createRadialGradient(cx, cy - 10, 4, cx, cy, 36); bg.addColorStop(0, '#3a2a4a'); bg.addColorStop(1, '#0a0610'); ctx.fillStyle = bg; ctx.fillRect(cx - 36, cy - 36, 72, 72);
-  if (ready(im)) { const fw = im.naturalWidth / 6, fh = im.naturalHeight / 7; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, fw * .11, 0, fw * .78, fh * .68, cx - 42, cy - 40, 84, 90); } ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 33, 0, 7); ctx.clip();
+  if (gm && typeof drawGMPortrait === 'function') {
+    ctx.save(); ctx.translate(cx - 36, cy - 36); drawGMPortrait(ctx, 72, 72); ctx.restore();
+  } else {
+    const bg = ctx.createRadialGradient(cx, cy - 10, 4, cx, cy, 36); bg.addColorStop(0, '#3a2a4a'); bg.addColorStop(1, '#0a0610'); ctx.fillStyle = bg; ctx.fillRect(cx - 36, cy - 36, 72, 72);
+    if (ready(im)) { const fw = im.naturalWidth / 6, fh = im.naturalHeight / 7; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, fw * .11, 0, fw * .78, fh * .68, cx - 42, cy - 40, 84, 90); }
+  }
+  ctx.restore();
   const F = portraitFrame(); ctx.drawImage(F, cx - 48, cy - 46);
   // ป้ายเลเวล + ชื่อ
   const P = panelFrame(250, 76, { a: .82 }); ctx.drawImage(P, 92, 14); ctx.textAlign = 'left';
-  ctx.font = '600 15px "Cinzel", Pridi, serif'; ctx.fillStyle = GOLD[1]; ctx.fillText('Lv. ' + p.lv, 104, 33); const lw = ctx.measureText('Lv. ' + p.lv).width;
-  ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#e8dcc0'; ctx.fillText(p.name, 112 + lw, 33);
-  ctx.textAlign = 'right'; ctx.font = '600 12px "Cinzel", Pridi, serif'; ctx.fillStyle = '#7ad8ff'; ctx.fillText('Job ' + p.jlv, 330, 33); ctx.textAlign = 'left';
-  const hpK = clamp(p.hp / ST.maxHp, 0, 1), mpK = clamp(p.mp / ST.maxMp, 0, 1); HUD.hpLag = HUD.hpLag == null ? hpK : Math.max(hpK, HUD.hpLag - .5 / 60);
-  glossBar(104, 40, 226, 12, hpK, VIS.PAL.hp, HUD.hpLag); glossBar(104, 56, 226, 9, mpK, VIS.PAL.mp);
+  ctx.font = '600 15px "Cinzel", Pridi, serif'; ctx.fillStyle = GOLD[1]; ctx.fillText('Lv. ' + (gm ? 999 : p.lv), 104, 33); const lw = ctx.measureText('Lv. ' + (gm ? 999 : p.lv)).width;
+  if (gm) {
+    if (typeof drawHologramCrown === 'function') drawHologramCrown(ctx, 114 + lw, 28, 5.5);
+    ctx.font = 'bold 13px "Cinzel", Pridi, serif'; ctx.fillStyle = '#ffd84a'; ctx.fillText('[GM]', 124 + lw, 33);
+    ctx.textAlign = 'right'; ctx.font = 'bold 10.5px monospace'; ctx.fillStyle = '#3ef0ff'; ctx.fillText(p.vanish ? 'VANISH' : 'ADMIN', 330, 33); ctx.textAlign = 'left';
+  } else {
+    ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#e8dcc0'; ctx.fillText(p.name, 112 + lw, 33);
+    ctx.textAlign = 'right'; ctx.font = '600 12px "Cinzel", Pridi, serif'; ctx.fillStyle = '#7ad8ff'; ctx.fillText('Job ' + p.jlv, 330, 33); ctx.textAlign = 'left';
+  }
+  const hpK = gm ? 1 : clamp(p.hp / ST.maxHp, 0, 1), mpK = gm ? 1 : clamp(p.mp / ST.maxMp, 0, 1); HUD.hpLag = HUD.hpLag == null ? hpK : Math.max(hpK, HUD.hpLag - .5 / 60);
+  glossBar(104, 40, 226, 12, hpK, gm ? ['#7a5a10', '#d8a628', '#fff0a0'] : VIS.PAL.hp, HUD.hpLag); glossBar(104, 56, 226, 9, mpK, gm ? ['#0c4260', '#1ea8d8', '#8ef8ff'] : VIS.PAL.mp);
   ctx.drawImage(barFrame(226, 12), 100, 36); ctx.drawImage(barFrame(226, 9), 100, 52);
-  label(fmt(Math.max(0, p.hp)) + ' / ' + fmt(ST.maxHp), 217, 50, '#fff', 'bold 11px Pridi, serif'); label(fmt(p.mp) + ' / ' + fmt(ST.maxMp), 217, 64, '#dfe8ff', '10px Pridi, serif');
+  label(gm ? 'HP ∞  ·  INVINCIBLE' : (fmt(Math.max(0, p.hp)) + ' / ' + fmt(ST.maxHp)), 217, 50, '#fff', 'bold 11px Pridi, serif');
+  label(gm ? 'MP ∞  ·  <SYSTEM>' : (fmt(p.mp) + ' / ' + fmt(ST.maxMp)), 217, 64, '#dfe8ff', '10px Pridi, serif');
   // หลอด Job EXP (ย้ายมาไว้ใต้หลอดมานา)
-  const jk = p.jlv >= MAX_JLV ? 1 : clamp(p.jxp / jxpNeed(p.jlv), 0, 1);
+  const jk = gm ? 1 : (p.jlv >= MAX_JLV ? 1 : clamp(p.jxp / jxpNeed(p.jlv), 0, 1));
   glossBar(104, 70, 226, 9, jk, VIS.PAL.job); ctx.drawImage(barFrame(226, 9), 100, 66);
   for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(104 + 226 * i / 10, 70, 1, 9); }
-  ctx.textAlign = 'center'; label(p.jlv >= MAX_JLV ? 'JOB ' + p.jlv + ' · สูงสุด' : 'JOB ' + p.jlv + ' · ' + fmt(p.jxp) + ' / ' + fmt(jxpNeed(p.jlv)) + ' (' + (jk * 100).toFixed(1) + '%)', 217, 78, '#e8f8ff', '9px Pridi, serif');
-  ctx.textAlign = 'left'; ctx.font = '11px Pridi, serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText('ออนไลน์ ' + (G.others.size + 1) + ' คน', 100, 106);
+  ctx.textAlign = 'center'; label(gm ? 'ENTITY OF CODE · ADMINISTRATOR' : (p.jlv >= MAX_JLV ? 'JOB ' + p.jlv + ' · สูงสุด' : 'JOB ' + p.jlv + ' · ' + fmt(p.jxp) + ' / ' + fmt(jxpNeed(p.jlv)) + ' (' + (jk * 100).toFixed(1) + '%)'), 217, 78, '#e8f8ff', '9px Pridi, serif');
+  ctx.textAlign = 'left'; ctx.font = '11px Pridi, serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText('ออนไลน์ ' + (G.others.size + 1) + ' คน' + (gm ? ' · กด G เปิด Grimoire' : ''), 100, 106);
 }
 
 // ---------- HUD หลัก ----------
@@ -115,7 +129,8 @@ function drawHUD() {
   const bar = (y, k, pal, txt) => { glossBar(ex, y, ew, bh, clamp(k, 0, 1), pal); ctx.drawImage(barFrame(ew, bh), ex - 4, y - 4);
     for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ex + ew * i / 10, y, 1, bh); }
     ctx.textAlign = 'center'; label(txt, W / 2, y + bh - 2, '#f6ecc8', '10px Pridi, serif'); };
-  bar(ey, xk, VIS.PAL.xp, p.lv >= MAX_LV ? 'LV ' + p.lv + ' · เลเวลสูงสุด' : 'LV ' + p.lv + ' · EXP ' + fmt(p.xp) + ' / ' + fmt(xpNeed(p.lv)) + '  (' + (xk * 100).toFixed(1) + '%)  · +' + STAT_PTS_PER_LV + ' แต้มสเตตัส/เวล');
+  const gmBar = typeof isGMPlayer === 'function' && isGMPlayer(p);
+  bar(ey, gmBar ? 1 : xk, VIS.PAL.xp, gmBar ? 'LV 999 · ENTITY OF CODE / ADMINISTRATOR · THE ADMIN GRIMOIRE (กด G)' : (p.lv >= MAX_LV ? 'LV ' + p.lv + ' · เลเวลสูงสุด' : 'LV ' + p.lv + ' · EXP ' + fmt(p.xp) + ' / ' + fmt(xpNeed(p.lv)) + '  (' + (xk * 100).toFixed(1) + '%)  · +' + STAT_PTS_PER_LV + ' แต้มสเตตัส/เวล'));
   // ทอง / เศษวิญญาณ / อาชีพ
   ctx.textAlign = 'left'; const ix = px0 + 18, iy = py0 + 36;
   drawItemSheet(ctx, { kind: 'gold' }, ix + 8, iy + 6, 20); ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#f2d24b'; ctx.fillText(fmt(p.gold), ix + 22, iy + 11);
@@ -178,6 +193,7 @@ const MM_PAL = {
   abyss:  [34, 58, 92],
   ruin:   [68, 56, 94],
   chasm:  [58, 28, 66],
+  jail:   [26, 38, 62],
   void:   [14, 12, 20],
 };
 function minimapBase() {
@@ -261,7 +277,7 @@ function drawMinimap() {
   // บอส (หัวกะโหลก + วงกระพริบแดง)
   for (const m of G.mons) if (m.alive && m.boss) { const [a, b] = P2(m.x, m.y); ctx.strokeStyle = `rgba(255,70,50,${0.4 + Math.sin(G.t * 5) * 0.35})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(a, b, 6 + Math.sin(G.t * 4) * 1.5, 0, 7); ctx.stroke(); drawSkull(a, b, 7, '#ff5a4a'); }
   // ผู้เล่นคนอื่น
-  for (const [, o] of G.others) { const [a, b] = P2(o.x, o.y); ctx.fillStyle = '#000'; ctx.fillRect(a - 2, b - 2, 5, 5); ctx.fillStyle = o.party ? '#5aff8a' : '#5ab8ff'; ctx.fillRect(a - 1, b - 1, 3, 3); }
+  for (const [, o] of G.others) { if (o.vanish && !isGMLocal()) continue; const [a, b] = P2(o.x, o.y); ctx.fillStyle = '#000'; ctx.fillRect(a - 2, b - 2, 5, 5); ctx.fillStyle = o.gm ? '#ffd84a' : o.party ? '#5aff8a' : '#5ab8ff'; ctx.fillRect(a - 1, b - 1, 3, 3); }
   // ตำแหน่งผู้เล่นปัจจุบัน (วงเรดาร์กระพริบ + ลูกศรพิกเซลคมชัด)
   const [pa, pb] = P2(p.x, p.y);
   const pulse = (G.t * 1.8) % 1;

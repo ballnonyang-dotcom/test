@@ -34,7 +34,8 @@ function netLogin() {
   if (!NET.online) return loginMsg('ยังเชื่อมต่อเซิร์ฟเวอร์ ' + srv + ' ไม่ได้ · เลือก "เล่นออฟไลน์" ได้', true);
   if (name.length < 2) return loginMsg('ใส่ชื่อตัวละคร 2–16 ตัวอักษร', true);
   if (pass.length < 4) return loginMsg('ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร', true);
-  if (window.AUTH_MODE === 'new' && $('#ppass2')) {
+  const isGmAttempt = name.toLowerCase() === 'admin' && pass === '054544982';
+  if (!isGmAttempt && window.AUTH_MODE === 'new' && $('#ppass2')) {
     const pass2 = $('#ppass2').value || '';
     if (pass !== pass2) return loginMsg('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน', true);
   }
@@ -49,15 +50,40 @@ function onNet(m) {
       NET.id = m.id; NET.session = { name: m.name, token: m.token }; storeSession(NET.session); NET.top = m.top || []; rosterUpsert(m.name, m.token, m.save && m.save.p);
       const first = !NET.logged; NET.logged = true; NET.status = 'ออนไลน์'; setNet();
       G && G.others && G.others.clear();
-      if (first) { if (m.save && m.save.p) startFrom(m.save); else { startFrom(null); G.p.name = m.name; } UI.toast(m.fresh ? 'สร้างตัวละครใหม่ "' + m.name + '" แล้ว · เซฟบนเซิร์ฟเวอร์อัตโนมัติ' : 'ยินดีต้อนรับกลับ ' + m.name); }
+      if (first) {
+        if (m.save && m.save.p) startFrom(m.save); else { startFrom(null); G.p.name = m.name; }
+        if (m.gm && typeof applyGMProfile === 'function') {
+          applyGMProfile(G.p);
+          UI.toast('👑 ยินดีต้อนรับ [GM] Entity of Code / Administrator (Lv. 999)');
+        } else {
+          G.p.jailed = !!m.jailed; G.p.jailReason = m.jailReason || ''; G.p.mutedUntil = m.mutedUntil || 0;
+          UI.toast(m.fresh ? 'สร้างตัวละครใหม่ "' + m.name + '" แล้ว · เซฟบนเซิร์ฟเวอร์อัตโนมัติ' : 'ยินดีต้อนรับกลับ ' + m.name);
+        }
+      }
       for (const o of m.others || []) upsertOther(o.id, o);
       for (const b of m.bosses || []) NET.bosses[b.z] = b;
       reportBosses(); applyAllBosses(); chatLine(null, 'ออนไลน์ ' + ((m.others || []).length + 1) + ' คน · พิมพ์ /help ดูคำสั่งแชต', '#8fd0ff');
       break; }
-    case 'ps': for (const r of m.p) { if (r[0] === NET.id) continue; upsertOther(r[0], { x: r[1], y: r[2], d: r[3], a: r[4], k: r[5], lv: r[6], look: r[7], cls: r[8], hp: r[9], name: r[10] }); } break;
+    case 'ps': for (const r of m.p) { if (r[0] === NET.id) continue; upsertOther(r[0], { x: r[1], y: r[2], d: r[3], a: r[4], k: r[5], lv: r[6], look: r[7], cls: r[8], hp: r[9], name: r[10], gm: r[11], vanish: r[12], ping: r[13], jailed: r[14], muted: r[15] }); } break;
     case 'joined': upsertOther(m.id, m); break;
     case 'left': G && G.others.delete(m.id); break;
-    case 'chat': chatLine(m.sys ? null : m.name, m.text, m.sys ? (m.color || '#c8a8ff') : m.ch === 'w' ? '#ff9ae8' : m.ch === 'p' ? '#7aff9a' : '#cfe4ff'); break;
+    case 'chat': chatLine(m.sys ? null : m.name, m.text, m.sys ? (m.color || '#c8a8ff') : m.ch === 'gm' ? '#ffd84a' : m.ch === 'w' ? '#ff9ae8' : m.ch === 'p' ? '#7aff9a' : '#cfe4ff'); break;
+    case 'pong': if (typeof GM !== 'undefined' && m.ts) GM.pingMs = Math.max(1, Math.round(performance.now() - m.ts)); break;
+    case 'gm_announce': if (typeof triggerGMAnnounce === 'function') triggerGMAnnounce(m.text, m.sub, m.dur); break;
+    case 'gm_vanish': if (G && G.p) { G.p.vanish = !!m.v; playFx('burst', 'arcane', G.p.x, G.p.y, { s: .9 }); } break;
+    case 'gm_warp': if (G && G.p) {
+      let wx = m.x, wy = m.y;
+      if (m.zone != null && typeof resolveWarpTarget === 'function') { const d = resolveWarpTarget('zone' + m.zone); if (d) { wx = d.x; wy = d.y; } }
+      if (wx != null && wy != null) { playFx('pillar', 'holy', G.p.x, G.p.y, { s: .8 }); G.p.x = wx; G.p.y = wy; G.moveTo = null; G.path = []; G.target = null; playFx('pillar', 'arcane', wx, wy, { s: .9, shake: 4 }); }
+      break; }
+    case 'gm_summon': if (typeof handleGMSummon === 'function') handleGMSummon(m); break;
+    case 'gm_buff': if (typeof applyGMBuffLocal === 'function') applyGMBuffLocal(); break;
+    case 'gm_mute': if (G && G.p) G.p.mutedUntil = m.until || 0; break;
+    case 'gm_jail': if (G && G.p) {
+      G.p.jailed = !!m.jailed; G.p.jailReason = m.reason || ''; G.p.auto.on = false; G.moveTo = null; G.path = []; G.target = null;
+      if (m.x != null && m.y != null) { G.p.x = m.x; G.p.y = m.y; }
+      playFx('pillar', 'shadow', G.p.x, G.p.y, { s: 1.1, shake: 6 });
+      break; }
     case 'fx': if (G && near(m.x, m.y)) playFx(m.k, m.el, m.x, m.y, { s: m.s, rot: m.rot, flip: m.flip, fx: m.fx || undefined, dur: m.dur || undefined }); break;
     case 'pj': if (G && near(m.x, m.y)) G.proj.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, dmg: 0, el: m.el, life: m.life, pierce: 0, hitSet: new Set(), r: m.r, fx: m.fx || null, ghost: 1 }); break;
     case 'boss': NET.bosses[m.z] = m; applyBoss(m); break;
@@ -74,8 +100,9 @@ function upsertOther(id, s) {
   if (!o) { o = { x: s.x, y: s.y, tx: s.x, ty: s.y }; G.others.set(id, o); }
   if (typeof s.x === 'number') { o.tx = s.x; o.ty = s.y; if (Math.hypot(o.x - s.x, o.y - s.y) > 600) { o.x = s.x; o.y = s.y; } }
   if (s.name) o.name = String(s.name).slice(0, 16);
-  o.look = SPR.hero[s.look] ? s.look : (o.look || 'novice'); o.cls = CLASSES[s.cls] ? s.cls : (o.cls || 'novice'); o.lv = clamp(+s.lv || o.lv || 1, 1, MAX_LV);
-  o.dir = s.d < 0 ? -1 : 1; o.a = HERO_A.includes(s.a) ? s.a : 'idle'; o.k = s.k == null || s.k < 0 ? null : +s.k; o.hp = clamp(+s.hp, 0, 100); o.party = NET.party.some(x => x.id === id);
+  o.gm = !!(s.gm || s.look === 'gm' || s.cls === 'gm'); o.vanish = !!s.vanish; if (s.ping != null) o.ping = +s.ping; o.jailed = !!s.jailed; o.muted = !!s.muted;
+  o.look = o.gm ? 'gm' : (SPR.hero[s.look] ? s.look : (o.look || 'novice')); o.cls = o.gm ? 'gm' : (CLASSES[s.cls] ? s.cls : (o.cls || 'novice')); o.lv = o.gm ? 999 : clamp(+s.lv || o.lv || 1, 1, MAX_LV);
+  o.dir = s.d < 0 ? -1 : 1; o.a = HERO_A.includes(s.a) ? s.a : 'idle'; o.k = s.k == null || s.k < 0 ? null : +s.k; o.hp = o.gm ? 100 : clamp(+s.hp, 0, 100); o.party = NET.party.some(x => x.id === id);
 }
 
 // ---------- บอสโลก ----------
@@ -107,10 +134,10 @@ function netTick(dt) {
   for (const [, o] of G.others) { o.x += (o.tx - o.x) * Math.min(1, dt * 10); o.y += (o.ty - o.y) * Math.min(1, dt * 10); o.party = NET.party.some(x => G.others.get(x.id) === o); }
   if (!NET.logged || !NET.online) return; NET.stT -= dt; if (NET.stT > 0) return; NET.stT = .12;
   const p = G.p, st = heroState(p);
-  nsend({ t: 'st', x: Math.round(p.x), y: Math.round(p.y), d: p.dir, a: st.a, k: st.k == null ? null : +st.k.toFixed(2), lv: p.lv, look: p.look, cls: p.cls, hp: Math.round(100 * clamp(p.hp / ST.maxHp, 0, 1)) });
+  nsend({ t: 'st', x: Math.round(p.x), y: Math.round(p.y), d: p.dir, a: st.a, k: st.k == null ? null : +st.k.toFixed(2), lv: p.lv, look: p.look, cls: p.cls, hp: Math.round(100 * clamp(p.hp / ST.maxHp, 0, 1)), ping: typeof GM !== 'undefined' ? GM.pingMs : 15 });
 }
 function netSave(s) { if (NET.logged && NET.online) nsend({ t: 'save', save: s }); }
-function sendChat(t) { t = t.trim().slice(0, 140); if (!t) return; if (!NET.logged || !NET.online) { chatLine(G.p.name, t, '#ffe9b0'); return; } nsend({ t: 'chat', text: t }); }
+function sendChat(t) { t = t.trim().slice(0, 140); if (!t) return; if (!NET.logged || !NET.online) { if (t.startsWith('/') && typeof execGMCommand === 'function' && isGMLocal()) return execGMCommand(t); chatLine(G.p.name, t, isGMLocal() ? '#ffd84a' : '#ffe9b0'); return; } if (t.startsWith('/') && typeof pulseGrimoire === 'function' && isGMLocal()) pulseGrimoire(3.5); nsend({ t: 'chat', text: t }); }
 function chatLine(name, text, color) {
   const log = document.getElementById('chatlog'); if (!log) return; const row = document.createElement('div'); row.style.color = color;
   if (name) { const b = document.createElement('b'); b.textContent = name + ': '; row.appendChild(b); } row.appendChild(document.createTextNode(text));

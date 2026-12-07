@@ -210,6 +210,11 @@ function buildMap(seed) {
   makeCirclePlaza(134, 86, 7, 2, '#4ad8ff'); // ลานบอสชายฝั่ง (Zone 6)
   makeCirclePlaza(17, 16, 7, 2, '#5ab8ff');  // ลานบอสซากวิหาร (Dungeon 7)
   makeCirclePlaza(17, 92, 7, 2, '#d060ff');  // ลานบอสห้วงเหวมังกร (Dungeon 8)
+  // ห้องขังไร้กาลเวลา (Zone 9 · ตัดขาดจากโลกภายนอก)
+  setRect(plaza, 13, 35, 22, 38, 2);
+  setRect(wall, 12, 34, 23, 34, 2); setRect(wall, 12, 39, 23, 39, 2);
+  setRect(wall, 12, 34, 12, 39, 2); setRect(wall, 23, 34, 23, 39, 2);
+  circles.push({ x: 18 * TILE, y: 36.5 * TILE, r: 2.6 * TILE, col: '#38d8ff' });
 
   // 4) ถนนหลักตาม NAV_E และสะพานหิน/ออบซิเดียนเชื่อมทุกโซน
   for (const [i1, i2] of NAV_E) {
@@ -273,6 +278,7 @@ function buildMap(seed) {
     abyss: ['rock', 'coral', 'pillar', 'bones', 'crystal'],
     ruin: ['pillar', 'ruin', 'rock', 'skullpile', 'arch', 'crystal'],
     chasm: ['spike', 'bones', 'pillar', 'skullpile', 'rock', 'crystal'],
+    jail: ['pillar', 'crystal'],
   };
   const nearImportant = (tx, ty) => {
     if (Math.hypot(tx - TOWN_SPAWN.tx, ty - TOWN_SPAWN.ty) < 4) return true;
@@ -281,6 +287,7 @@ function buildMap(seed) {
     return false;
   };
   for (const z of ZONES) {
+    if (z.jail) continue;
     const n = Math.round(z.w * z.h / (z.safe ? 40 : 11));
     for (let i = 0; i < n; i++) {
       const tx = z.x + 2 + ((R() * (z.w - 4)) | 0), ty = z.y + 2 + ((R() * (z.h - 4)) | 0);

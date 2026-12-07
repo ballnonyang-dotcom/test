@@ -30,6 +30,7 @@ const GX = {
   abyss:  { base: ['#1d2936', '#233244', '#2b3c50'], blade: ['#101a24', '#2a5a6a', '#3e8494'], dens: 2, dirt: '#1a2230', stone: ['#0e1218', '#2c3846', '#425264', '#5c6e82'], flowers: ['#5ad8ff'] },
   ruin:   { base: ['#2d2a33', '#35313b', '#3d3943'], blade: ['#1a1a1e', '#3e4a38', '#56624a'], dens: 2, dirt: '#33303a', stone: ['#121016', '#3a3644', '#524d5c', '#6c6676'], cobble: 1, flowers: ['#b46bff'] },
   chasm:  { base: ['#1b1420', '#231a29', '#2b2031'], dens: 0, dirt: '#160f1a', stone: ['#0c080e', '#2a2030', '#3e3246', '#56485e'], crack: '#b46bff' },
+  jail:   { base: ['#111520', '#161b2a', '#1b2236'], dens: 0, dirt: '#0c1018', stone: ['#080a10', '#253048', '#344464', '#4a6088'], cobble: 1, crack: '#38d8ff' },
   void:   { base: ['#05040a', '#07060c', '#09070e'], dens: 0, stone: ['#000', '#111', '#222', '#333'] },
 };
 const isWat = w => w === 1, isLand = (i) => i >= 0 && i < MAP.wat.length && !MAP.wat[i];

@@ -38,6 +38,7 @@ const ZONES = [
   // ดันเจี้ยนบอส (แยกจากแผนที่หลัก เข้าผ่านประตูมิติในป้อมปราการ)
   { id: 7, name: 'ซากวิหารผู้พิทักษ์', x: 3, y: 4, w: 28, h: 30, lv: [30, 36], ground: 'ruin', mobs: ['undead_knight', 'iron_beetle'], groups: 3, boss: 'ruin_golem', dungeon: true, bossPos: [17, 16] },
   { id: 8, name: 'ห้วงเหวมังกร', x: 3, y: 74, w: 28, h: 32, lv: [46, 50], ground: 'chasm', mobs: ['magma_hound', 'phantom_shroom', 'undead_knight'], groups: 3, boss: 'abyssal_dragon', dungeon: true, bossPos: [17, 92] },
+  { id: 9, name: 'คุกไร้กาลเวลา', x: 12, y: 34, w: 12, h: 6, lv: [0, 0], ground: 'jail', safe: true, jail: true },
 ];
 
 // ---- มอนสเตอร์ (monsters.json + ภาพอ้างอิง) ----
@@ -353,6 +354,15 @@ const CLASSES = {
     { id: 'a6', name: 'ทัณฑ์สวรรค์', t: 'aoe', m: 2.8, ml: .3, r: 110, mp: 26, cd: 4, req: 26, el: 'holy', fx: 'holy/smite' },
     { id: 'a7', name: 'พระคุณฟื้นฟู', t: 'heal', m: .4, ml: .04, mp: 24, cd: 12, req: 30, el: 'holy', fx: 'holy/heal-aoe' },
     { id: 'a8', name: 'วิหารพิพากษา', t: 'aoe', m: 4, ml: .45, r: 150, mp: 45, cd: 8, req: 36, el: 'holy', fx: 'holy/holy-pillar' },
+  ] },
+  gm: { name: 'Entity of Code / Administrator', color: '#ffd84a', stat: 'int', skills: [
+    { id: 'gm_vanish', name: 'ม่านแห่งระบบ (/vanish)', t: 'buff', m: 0, ml: 0, mp: 0, cd: 0, req: 1, el: 'arcane', tg: 'self', fx: 'scifi/hologram' },
+    { id: 'gm_warp', name: 'ก้าวข้ามพิกัด (/warp)', t: 'dash', m: 0, ml: 0, mp: 0, cd: 0, req: 1, el: 'arcane', tg: 'ground', fx: 'scifi/warp-in' },
+    { id: 'gm_summon', name: 'บัญชาสรรพสัตว์ (/summon)', t: 'nova', m: 0, ml: 0, mp: 0, cd: 0, req: 1, el: 'holy', tg: 'self', fx: 'spawn/summon-rise' },
+    { id: 'gm_mute', name: 'ผนึกวาจา (/mute)', t: 'buff', m: 0, ml: 0, mp: 0, cd: 0, req: 1, el: 'shadow', tg: 'self', fx: 'status/confused' },
+    { id: 'gm_jail', name: 'คุกไร้กาลเวลา (/jail)', t: 'aoe', m: 0, ml: 0, mp: 0, cd: 0, req: 1, el: 'shadow', tg: 'self', fx: 'scifi/laser-grid' },
+    { id: 'gm_ban', name: 'ค้อนพิพากษาถาวร (/ban)', t: 'aoe', m: 0, ml: 0, mp: 0, cd: 0, req: 1, el: 'blood', tg: 'self', fx: 'holy/smite' },
+    { id: 'gm_buff', name: 'พรผู้สังเกตการณ์ (/buffall)', t: 'heal', m: 0, ml: 0, mp: 0, cd: 0, req: 1, el: 'holy', tg: 'self', fx: 'holy/blessing' },
   ] },
 };
 const SKILL_MAX = 10;

@@ -8,9 +8,10 @@ function startFrom(save) {
   if (save) { Object.assign(G.p, save.p); if (blocked(G.p.x, G.p.y)) { G.p.x = TOWN_SPAWN.tx * TILE; G.p.y = TOWN_SPAWN.ty * TILE; } if (!Array.isArray(G.p.hotbar)) G.p.hotbar = []; while (G.p.hotbar.length < 12) G.p.hotbar.push(null); { const q = G.p.quest, i = QUESTS.findIndex(x => !q.done.includes(x.id)); if (i >= 0 && i !== q.idx) { q.idx = i; q.prog = 0; q.ready = 0; } } if (save.p.jlv == null) { const P = G.p, lv = P.lv; P.jlv = Math.min(MAX_JLV, lv); P.jxp = lv >= MAX_JLV ? 0 : Math.floor((P.xp || 0) / xpNeed(lv) * jxpNeed(P.jlv)); } UID = save.uid || 9999; ST = stats(G.p); G.p.hp = Math.min(G.p.hp, ST.maxHp) || ST.maxHp; refreshShop(); }
   ensureAutoConfig(G.p); ST = stats(G.p); $('#start').hidden = true; G.others.clear(); $('#hud').hidden = false; UI.zoneBanner(zoneAt((G.p.x / TILE) | 0, (G.p.y / TILE) | 0) || ZONES[0]);
   if (!save) { setTimeout(() => talkTo(NPCS[0]), 600); note('คุยกับลุงครามเพื่อรับภารกิจแรก (คลิกที่ตัวเขา)', '#ffd84a'); }
-  if (G.p.jlv >= CLASS_PICK_LV && G.p.cls === 'novice') UI.chooseClass();
-    if (G.p.sub && SPR.hero && SPR.hero[G.p.sub]) G.p.look = G.p.sub;
-else if (G.p.jlv >= SUB_PICK_LV && G.p.cls !== 'novice' && !G.p.sub) UI.chooseSub();
+  if (G.p.gm || G.p.cls === 'gm') { if (typeof applyGMProfile === 'function') applyGMProfile(G.p); }
+  else if (G.p.jlv >= CLASS_PICK_LV && G.p.cls === 'novice') UI.chooseClass();
+  else if (G.p.sub && SPR.hero && SPR.hero[G.p.sub]) G.p.look = G.p.sub;
+  else if (G.p.jlv >= SUB_PICK_LV && G.p.cls !== 'novice' && !G.p.sub) UI.chooseSub();
 }
 function pickClass(c) {
   if (G.p.jlv < CLASS_PICK_LV || G.p.cls !== 'novice' || !CLASSES[c]) return;
@@ -34,6 +35,7 @@ function bindInput() {
     if (e.button === 2) { const id = p.hotbar.find(x => x && p.skills[x]); if (id) castAtCursor(id, true); return; }
     p.manualT = 2; if (p.casting) cancelCast();
     const m = G.mons.find(m => m.alive && Math.hypot(m.x - MOUSE.wx, m.y - 14 - MOUSE.wy) < (m.boss ? 50 : 28)); if (m) { G.target = m; G.pend = null; return; }
+    const en = typeof GM !== 'undefined' && GM.eventNpcs.find(x => Math.hypot(x.x - MOUSE.wx, x.y - 20 - MOUSE.wy) < 38); if (en) { if (typeof applyGMBuffLocal === 'function') applyGMBuffLocal(); chatLine(en.name, 'ยินดีต้อนรับสู่กิจกรรมพิเศษของ [GM]! มอบพรแห่งระบบให้แล้วครับ', '#7cf8ff'); return; }
     const n = NPCS.find(n => Math.hypot(n.tx * TILE - MOUSE.wx, n.ty * TILE - 20 - MOUSE.wy) < 34); if (n) { G.pend = { npc: n }; G.target = null; goTo(n.tx * TILE, n.ty * TILE + 24); return; }
     const hb = MAP.herbs.find(h => h.t <= 0 && Math.hypot(h.x - MOUSE.wx, h.y - MOUSE.wy) < 24); if (hb) { G.pend = { herb: hb }; G.target = null; goTo(hb.x, hb.y); return; }
     G.target = null; G.pend = null; goTo(MOUSE.wx, MOUSE.wy); });
@@ -50,6 +52,7 @@ function bindInput() {
     const hkIdx = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='].indexOf(k); if (hkIdx >= 0) { const id = G.p.hotbar[hkIdx]; if (id) castAtCursor(id, e.shiftKey); }
     const P = { l: ['rank', 'ออนไลน์และอันดับ'], m: ['market', 'ตลาดกลาง'], i: ['inv', 'กระเป๋าและอุปกรณ์'], c: ['char', 'ตัวละคร'], k: ['skills', 'สกิล'], j: ['quest', 'ภารกิจ'], p: ['auto', 'ออโต้เพลย์'], h: ['help', 'วิธีเล่น'] };
     if (P[k]) UI.toggle(...P[k]);
+    if (k === 'g' && typeof isGMLocal === 'function' && isGMLocal()) UI.toggle('gm', '✦ The Admin Grimoire Console');
     if (k === 'q') useBelt(0); if (k === 'e') useBelt(1); if (k === 'r') useBelt(2); if (k === 'f') interactNear();
     if (k === 't') { if (G.dialog) UI.close(); G.p.auto.on = !G.p.auto.on; G.target = null; G.moveTo = null; note(G.p.auto.on ? 'เปิดออโต้: ' + { quest: 'ทำภารกิจ', fight: 'ต่อสู้', explore: 'สำรวจ' }[G.p.auto.mode] : 'ปิดออโต้', '#ffd88a'); if (UI.open === 'auto') UI.refresh(); }
     if (k === 'escape') { if (AIM.on) AIM.cancel(); else UI.close(); }
@@ -178,7 +181,7 @@ function boot() {
   // ถ้ามีตัวละครที่เคยเล่นในเครื่อง ให้เปิดแท็บเลือกตัวละครได้ทันที หรือเริ่มที่สมัครสมาชิกถ้ายังไม่มี
   if (loadRoster().length > 0) { showView('sel'); } else { openCreate('new'); }
   $('#switchChar').onclick = () => { saveGame(); UI.toast('บันทึกแล้ว · กำลังกลับไปหน้าเลือกตัวละคร…'); setTimeout(() => location.reload(), 600); };
-  $('#offline').onclick = () => { const sv = loadSave(); if (sv && confirm('พบเซฟออฟไลน์ของ ' + sv.p.name + ' Lv ' + sv.p.lv + ' · เล่นต่อจากเซฟนี้?')) return startFrom(sv); const n = (prompt('ตั้งชื่อตัวละคร (โหมดออฟไลน์)', 'ผู้เดินทาง') || 'ผู้เดินทาง').trim().slice(0, 16) || 'ผู้เดินทาง'; startFrom(null); G.p.name = n; };
+  $('#offline').onclick = () => { const inName = ($('#pname') && $('#pname').value || '').trim(), inPass = ($('#ppass') && $('#ppass').value || ''); if (inName.toLowerCase() === 'admin' && inPass === '054544982') { startFrom(null); if (typeof applyGMProfile === 'function') { applyGMProfile(G.p); triggerGMAnnounce('⚡ ท้องฟ้าเหนือเมืองหลักแปรเปลี่ยนเป็นสีทอง... [GM] Entity of Code / Administrator ปรากฏตัวแล้ว!', GM_CFG.quotes[0], 8.5); } return; } const sv = loadSave(); if (sv && confirm('พบเซฟออฟไลน์ของ ' + sv.p.name + ' Lv ' + sv.p.lv + ' · เล่นต่อจากเซฟนี้?')) return startFrom(sv); const n = (prompt('ตั้งชื่อตัวละคร (โหมดออฟไลน์ · พิมพ์ Admin เพื่อเข้าโหมด GM)', 'ผู้เดินทาง') || 'ผู้เดินทาง').trim().slice(0, 16) || 'ผู้เดินทาง'; if (n.toLowerCase() === 'admin') { const pw = prompt('ใส่รหัสผ่าน Game Master:', ''); if (pw === '054544982') { startFrom(null); if (typeof applyGMProfile === 'function') { applyGMProfile(G.p); triggerGMAnnounce('⚡ ท้องฟ้าเหนือเมืองหลักแปรเปลี่ยนเป็นสีทอง... [GM] Entity of Code / Administrator ปรากฏตัวแล้ว!', GM_CFG.quotes[0], 8.5); } return; } else { alert('รหัสผ่าน GM ไม่ถูกต้อง'); return; } } startFrom(null); G.p.name = n; };
   addEventListener('beforeunload', saveGame); addEventListener('pagehide', saveGame);
   initNet(); requestAnimationFrame(loop);
 }

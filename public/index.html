@@ -344,6 +344,20 @@ button.wide { width:100%; font-size:13px; }
 .st-track { display:flex; width:max-content; animation:stMarq 26s linear infinite; } .st-track span { margin:0 26px; color:#160c04; font-weight:700; font-size:14px; letter-spacing:.06em; white-space:nowrap; }
 @keyframes stMarq { to { transform:translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .st-track, .st-live i { animation:none; } }
+/* ===== Game Master: The Admin Grimoire Console ===== */
+#gmConsoleBtn { border-color:#ffd84a !important; background:linear-gradient(180deg,#1a2c4e,#0a1326) !important; color:#ffd84a !important; box-shadow:0 0 10px rgba(62,240,255,.35); }
+.gm-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:8px; margin-bottom:10px; border-bottom:1px solid rgba(62,240,255,.35); }
+.gm-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.gm-tabs button.on, .gm-quick button.on { background:linear-gradient(180deg,#1a486e,#0d253d); border-color:#3ef0ff; color:#9efaff; }
+.gm-quick { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.gm-box { background:rgba(6,16,30,.78); border:1px solid rgba(62,240,255,.28); border-radius:6px; padding:10px; margin-bottom:10px; }
+.gm-box h4 { margin:0 0 8px; color:#7cf8ff; font-size:13px; }
+.gm-prow { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 8px; border-bottom:1px solid rgba(255,255,255,.08); }
+.gm-acts { display:flex; gap:4px; flex-wrap:wrap; }
+.gm-tag { font-size:10px; padding:1px 5px; border-radius:3px; margin-left:4px; font-weight:700; }
+.gm-tag.bad { background:#5a1218; color:#ff8080; border:1px solid #ff4a4a; }
+.gm-tag.warn { background:#5a3c10; color:#ffd87a; border:1px solid #ffb84a; }
+button.bad { background:#4a1014 !important; border-color:#ff4a4a !important; color:#ffd0d0 !important; }
 </style>
 </head>
 <body>
@@ -364,6 +378,7 @@ button.wide { width:100%; font-size:13px; }
       <button data-open="market" data-title="ตลาดกลาง">ตลาดกลาง <b>M</b></button>
       <button data-open="help" data-title="วิธีเล่น">วิธีเล่น <b>H</b></button>
       <button id="gfxBtn" title="คุณภาพกราฟิก (F4) · F3 ดู FPS">กราฟิก <b>ออโต้</b></button>
+      <button id="gmConsoleBtn" data-open="gm" data-title="✦ The Admin Grimoire Console" hidden>👑 Grimoire <b>G</b></button>
       <button id="switchChar" title="บันทึกแล้วกลับไปหน้าเลือกตัวละคร">เปลี่ยนตัว ⇄</button>
     </div>
     <div id="chat"><div id="chatlog"></div><input id="chatin" maxlength="140" placeholder="Enter แชต · /help ดูคำสั่ง" aria-label="แชต"></div>
@@ -459,6 +474,7 @@ button.wide { width:100%; font-size:13px; }
 <script src="classpick.js"></script>
 <script src="net.js"></script>
 <script src="market.js"></script>
+<script src="gm.js"></script>
 <script src="start_fx.js"></script>
 <script src="main.js"></script>
 </body>

@@ -104,6 +104,7 @@ function sortInv(mode) {
   if (cmp) p.inv.sort(cmp);
 }
 const PANELS = {
+  gm() { return typeof renderGMPanel === 'function' ? renderGMPanel() : ''; },
   rank() { if (!UI._rq || Date.now() - UI._rq > 3000) { UI._rq = Date.now(); nsend({ t: 'top' }); }
     const on = NET.onlineList.length ? NET.onlineList : [{ name: G.p.name, lv: G.p.lv, cls: G.p.cls }];
     const row = (x, i) => `<div class="kv"><span>${i + 1}. ${esc(x.name)}</span><b>Lv ${x.lv} · ${esc(CLASSES[x.cls] ? CLASSES[x.cls].name : x.cls)}</b></div>`;
@@ -328,6 +329,7 @@ function pay(gold, mats) { const p = G.p; if (p.gold < gold) { UI.toast('ทอ�
 // ---------- การกดปุ่มใน UI ----------
 function onPanelClick(e) {
   const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act, i = +el.dataset.i, p = G.p; if (a === 'none') return;
+  if (typeof handleGMPanelClick === 'function' && handleGMPanelClick(el, a)) return;
   const gear = smithGear(), sel = UI.sel != null ? gear[UI.sel] : null;
   switch (a) {
     case 'inv': if (UI.trashMode) askTrash(i); else useInv(i); break; case 'eq': unequip(SLOTS[i]); break;
@@ -380,8 +382,8 @@ function onPanelClick(e) {
   }
   UI.refresh(); afterRender();
 }
-function paintPortraits() { document.querySelectorAll('canvas[data-portrait]').forEach(c => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; const look = c.dataset.portrait, im = SPR.hero && (SPR.hero[look] || SPR.hero.novice);
-    if (im && ready(im)) { const fw = im.naturalWidth / 6, fh = im.naturalHeight / 7, row = Math.max(0, HERO_A.indexOf('idle')); x.drawImage(im, 0, row * fh, fw, fh, 8, 6, 144, 176); } else { const k = LOOKS[look] ? look : 'novice'; x.drawImage(heroSprite(k, 0, 0, 0), 0, 0, 72, 78, 8, 20, 144, 156); } }); }
+function paintPortraits() { document.querySelectorAll('canvas[data-portrait]').forEach(c => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; const look = c.dataset.portrait; if (look === 'gm' && typeof drawGMPortrait === 'function') { drawGMPortrait(x, c.width, c.height); return; } const im = SPR.hero && (SPR.hero[look] || SPR.hero.novice);
+    if (im && ready(im)) { const fw = im.naturalWidth / 6, fh = im.naturalHeight / 7, row = Math.max(0, HERO_A.indexOf('idle')); x.drawImage(im, 0, row * fh, fw, fh, 8, 6, 144, 176); } else { const k = LOOKS[look] ? look : 'novice'; x.drawImage(heroSprite(k, 0, 0, 0), 0, 0, 72, 78, 8, 20, 144, 156); } }); document.querySelectorAll('canvas[data-gm-portrait]').forEach(c => { if (typeof drawGMPortrait === 'function') drawGMPortrait(c.getContext('2d'), c.width, c.height); }); }
 function afterRender() { paintIcons(); paintPortraits(); document.querySelectorAll('canvas[data-sicon]').forEach(c => { const sk = getSkill(c.dataset.sicon) || (typeof stFind === 'function' && stFind(c.dataset.sicon)); if (sk) skillIcon(c.getContext('2d'), sk, 0, 0, c.width); }); document.querySelectorAll('canvas[data-npc]').forEach(c => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(heroSprite(c.dataset.npc, 0, 0, 0), 0, 0, 72, 78, 0, 0, 96, 104); }); }
 const _ref = UI.refresh; UI.refresh = function () { $('#panel').classList.toggle('inv-open', UI.open === 'inv'); $('#panel').classList.toggle('auto-open', UI.open === 'auto'); const g = $('#invgrid'), st = g ? g.scrollTop : 0; _ref(); afterRender(); const g2 = $('#invgrid'); if (g2 && st) g2.scrollTop = st; };
 

@@ -45,8 +45,26 @@ function render() {
   for (const pt of PORTALS) if (vis(pt.x * TILE, pt.y * TILE, 120)) ents.push({ y: pt.y * TILE - 2, f: () => drawPortal(pt) });
   for (const c of G.corpses) if (vis(c.m.x, c.m.y, 160)) ents.push({ y: c.m.y, f: () => drawMonSheet(c.m, monState(c.m)) });
   for (const m of G.mons) if (m.alive && vis(m.x, m.y, 220)) ents.push({ y: m.y, f: () => drawMon(m) });
-  for (const [, o] of G.others) if (vis(o.x, o.y, 60)) ents.push({ y: o.y, f: () => { const oc = CLASSES[o.cls]; drawChar(o.look, o.x, o.y, { a: o.a || 'idle', k: o.k }, o.dir < 0, .92, (o.name || '?') + ' · Lv' + o.lv, o.party ? '#7aff9a' : '#8fd0ff', oc ? oc.name : '', false, false, oc && VIS.q >= 2 ? oc.color : null); otherHp(o); } });
-  if (!p.dead) ents.push({ y: p.y, f: () => drawChar(p.look, p.x, p.y, heroState(p), p.dir < 0, 1, p.name, '#ffffff', null, p.atkAnim > 0, p.hurt > 0, ccol) });
+  if (typeof drawGMSummons === 'function') drawGMSummons(ents, vis);
+  for (const [, o] of G.others) if (vis(o.x, o.y, 80)) {
+    if (o.vanish && !isGMLocal()) continue;
+    ents.push({ y: o.y, f: () => {
+      if ((o.gm || o.look === 'gm' || o.cls === 'gm') && typeof drawGMCharacter === 'function') {
+        drawGMCharacter(o.x, o.y, { a: o.a || 'idle', k: o.k }, o.dir < 0, .96, { vanish: !!o.vanish });
+      } else {
+        const oc = CLASSES[o.cls];
+        drawChar(o.look, o.x, o.y, { a: o.a || 'idle', k: o.k }, o.dir < 0, .92, (o.name || '?') + ' · Lv' + o.lv, o.party ? '#7aff9a' : '#8fd0ff', oc ? oc.name : '', false, false, oc && VIS.q >= 2 ? oc.color : null);
+        otherHp(o);
+      }
+    } });
+  }
+  if (!p.dead) ents.push({ y: p.y, f: () => {
+    if (typeof isGMPlayer === 'function' && isGMPlayer(p) && typeof drawGMCharacter === 'function') {
+      drawGMCharacter(p.x, p.y, heroState(p), p.dir < 0, 1, { vanish: !!p.vanish });
+    } else {
+      drawChar(p.look, p.x, p.y, heroState(p), p.dir < 0, 1, p.name, '#ffffff', null, p.atkAnim > 0, p.hurt > 0, ccol);
+    }
+  } });
   ents.sort((a, b) => a.y - b.y); for (const e of ents) e.f(); drawn = ents.length;
   // แสง → เอฟเฟกต์เรืองแสงทับบนชั้นแสง เพื่อให้สว่างจริง
   drawLighting();
@@ -54,7 +72,7 @@ function render() {
   if (typeof FXP !== 'undefined' && FXP.ready()) FXP.drawSfx(ctx, cam.x, cam.y);
   else drawSfx(); // เท็กซ์เจอร์ยังโหลดไม่เสร็จ/โหลดไม่ได้ → ใช้สไปรต์ pixelfx เดิมสำรอง
   drawVFX(true);
-  drawAtmosphere(); drawGrade(); drawAim();
+  drawAtmosphere(); drawGrade(); if (typeof drawGMMonocleOverlay === 'function') drawGMMonocleOverlay(); drawAim();
   drawDamageNumbers();
   // หลอดร่ายเวท
   if (p.casting) { const c = p.casting, bx = p.x - cam.x, by = p.y - cam.y - 98, bw = 96, k = clamp(c.t / c.dur, 0, 1); ctx.save();
@@ -65,6 +83,7 @@ function render() {
   // ไฮไลต์เป้าหมายใต้เมาส์
   const hov = G.mons.find(m => m.alive && Math.hypot(m.x - MOUSE.wx, m.y - (MON[m.type].dboss ? 70 : 14) - MOUSE.wy) < (MON[m.type].dboss ? 100 : m.boss ? 50 : 26)); G.hover = hov;
   const show = hov || tg; if (show) drawBossBar(show);
+  if (typeof drawGMSkyAndBanner === 'function') drawGMSkyAndBanner();
   drawHUD();
   if (p.dead) { ctx.fillStyle = 'rgba(60,0,0,.5)'; ctx.fillRect(0, 0, W, H); label('คุณล้มลงแล้ว', W / 2, H / 2 - 40, '#e03a3a', '48px "Cinzel", Pridi, serif'); }
   VIS.perf.drawn = drawn; drawPerf(); perfTick(Math.min(.1, G.t - (VIS.perf.last || G.t)) || 1 / 60, performance.now() - t0); VIS.perf.last = G.t;
