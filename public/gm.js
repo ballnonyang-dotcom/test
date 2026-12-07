@@ -2,7 +2,6 @@
 // ผสมผสานความขลังแบบเทพผู้สังเกตการณ์ในโลกแฟนตาซี กับกลิ่นอายระบบดิจิทัลยุคใหม่
 const GM_CFG = {
   loginId: 'admin',
-  loginPass: '054544982',
   ign: '[GM]',
   raceClass: 'Entity of Code / Administrator',
   lv: 999,

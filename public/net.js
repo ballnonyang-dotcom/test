@@ -34,7 +34,7 @@ function netLogin() {
   if (!NET.online) return loginMsg('ยังเชื่อมต่อเซิร์ฟเวอร์ ' + srv + ' ไม่ได้ · เลือก "เล่นออฟไลน์" ได้', true);
   if (name.length < 2) return loginMsg('ใส่ชื่อตัวละคร 2–16 ตัวอักษร', true);
   if (pass.length < 4) return loginMsg('ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร', true);
-  const isGmAttempt = name.toLowerCase() === 'admin' && pass === '054544982';
+  const isGmAttempt = name.toLowerCase() === 'admin';
   if (!isGmAttempt && window.AUTH_MODE === 'new' && $('#ppass2')) {
     const pass2 = $('#ppass2').value || '';
     if (pass !== pass2) return loginMsg('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน', true);
