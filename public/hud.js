@@ -95,7 +95,7 @@ function drawPlayerPlate(p) {
   ctx.restore();
   const F = portraitFrame(); ctx.drawImage(F, cx - 48, cy - 46);
   // ป้ายเลเวล + ชื่อ
-  const P = panelFrame(250, 76, { a: .82 }); ctx.drawImage(P, 92, 14); ctx.textAlign = 'left';
+  const P = panelFrame(250, 64, { a: .82 }); ctx.drawImage(P, 92, 14); ctx.textAlign = 'left';
   ctx.font = '600 15px "Cinzel", Pridi, serif'; ctx.fillStyle = GOLD[1]; ctx.fillText('Lv. ' + (gm ? 999 : p.lv), 104, 33); const lw = ctx.measureText('Lv. ' + (gm ? 999 : p.lv)).width;
   if (gm) {
     if (typeof drawHologramCrown === 'function') drawHologramCrown(ctx, 114 + lw, 28, 5.5);
@@ -110,11 +110,7 @@ function drawPlayerPlate(p) {
   ctx.drawImage(barFrame(226, 12), 100, 36); ctx.drawImage(barFrame(226, 9), 100, 52);
   label(gm ? 'HP ∞  ·  INVINCIBLE' : (fmt(Math.max(0, p.hp)) + ' / ' + fmt(ST.maxHp)), 217, 50, '#fff', 'bold 11px Pridi, serif');
   label(gm ? 'MP ∞  ·  <SYSTEM>' : (fmt(p.mp) + ' / ' + fmt(ST.maxMp)), 217, 64, '#dfe8ff', '10px Pridi, serif');
-  // หลอด Job EXP (ย้ายมาไว้ใต้หลอดมานา)
-  const jk = gm ? 1 : (p.jlv >= MAX_JLV ? 1 : clamp(p.jxp / jxpNeed(p.jlv), 0, 1));
-  glossBar(104, 70, 226, 9, jk, VIS.PAL.job); ctx.drawImage(barFrame(226, 9), 100, 66);
-  for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(104 + 226 * i / 10, 70, 1, 9); }
-  ctx.textAlign = 'center'; label(gm ? 'ENTITY OF CODE · ADMINISTRATOR' : (p.jlv >= MAX_JLV ? 'JOB ' + p.jlv + ' · สูงสุด' : 'JOB ' + p.jlv + ' · ' + fmt(p.jxp) + ' / ' + fmt(jxpNeed(p.jlv)) + ' (' + (jk * 100).toFixed(1) + '%)'), 217, 78, '#e8f8ff', '9px Pridi, serif');
+  // หลอด Job EXP ย้ายไปรวมกับหลอด EXP ด้านล่าง (ครึ่งซ้าย = EXP · ครึ่งขวา = JOB)
   ctx.textAlign = 'left'; ctx.font = '11px Pridi, serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText('ออนไลน์ ' + (G.others.size + 1) + ' คน' + (gm ? ' · กด G เปิด Grimoire' : ''), 100, 106);
 }
 
@@ -126,11 +122,15 @@ function drawHUD() {
   const pw = W - 160, px0 = (W - pw) / 2, py0 = H - 100; ctx.drawImage(panelFrame(pw, 100, { gem: '#e8c25a' }), px0, py0);
   // EXP
   const xk = p.lv >= MAX_LV ? 1 : p.xp / xpNeed(p.lv), ex = px0 + 24, ew = pw - 48, ey = py0 + 7, bh = 11;
-  const bar = (y, k, pal, txt) => { glossBar(ex, y, ew, bh, clamp(k, 0, 1), pal); ctx.drawImage(barFrame(ew, bh), ex - 4, y - 4);
-    for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ex + ew * i / 10, y, 1, bh); }
-    ctx.textAlign = 'center'; label(txt, W / 2, y + bh - 2, '#f6ecc8', '10px Pridi, serif'); };
+  // หลอดเดียวแบ่งครึ่ง: ซ้าย = EXP ตัวละคร · ขวา = JOB EXP
+  const gap = 8, hw = Math.floor((ew - gap) / 2), jx = ex + hw + gap;
   const gmBar = typeof isGMPlayer === 'function' && isGMPlayer(p);
-  bar(ey, gmBar ? 1 : xk, VIS.PAL.xp, gmBar ? 'LV 999 · ENTITY OF CODE / ADMINISTRATOR · THE ADMIN GRIMOIRE (กด G)' : (p.lv >= MAX_LV ? 'LV ' + p.lv + ' · เลเวลสูงสุด' : 'LV ' + p.lv + ' · EXP ' + fmt(p.xp) + ' / ' + fmt(xpNeed(p.lv)) + '  (' + (xk * 100).toFixed(1) + '%)  · +' + STAT_PTS_PER_LV + ' แต้มสเตตัส/เวล'));
+  const half = (x, k, pal, txt, tc) => { glossBar(x, ey, hw, bh, clamp(k, 0, 1), pal); ctx.drawImage(barFrame(hw, bh), x - 4, ey - 4);
+    for (let i = 1; i < 5; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x + hw * i / 5, ey, 1, bh); }
+    ctx.textAlign = 'center'; label(txt, x + hw / 2, ey + bh - 2, tc || '#f6ecc8', '10px Pridi, serif'); };
+  const jkk = gmBar ? 1 : (p.jlv >= MAX_JLV ? 1 : clamp(p.jxp / jxpNeed(p.jlv), 0, 1));
+  half(ex, gmBar ? 1 : xk, VIS.PAL.xp, gmBar ? 'LV 999 · ADMINISTRATOR (กด G)' : (p.lv >= MAX_LV ? 'LV ' + p.lv + ' · สูงสุด' : 'LV ' + p.lv + ' · EXP ' + fmt(p.xp) + '/' + fmt(xpNeed(p.lv)) + ' (' + (xk * 100).toFixed(1) + '%)'));
+  half(jx, jkk, VIS.PAL.job, gmBar ? 'ENTITY OF CODE' : (p.jlv >= MAX_JLV ? 'JOB ' + p.jlv + ' · สูงสุด' : 'JOB ' + p.jlv + ' · ' + fmt(p.jxp) + '/' + fmt(jxpNeed(p.jlv)) + ' (' + (jkk * 100).toFixed(1) + '%)'), '#e8f8ff');
   // ทอง / เศษวิญญาณ / อาชีพ
   ctx.textAlign = 'left'; const ix = px0 + 18, iy = py0 + 36;
   drawItemSheet(ctx, { kind: 'gold' }, ix + 8, iy + 6, 20); ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#f2d24b'; ctx.fillText(fmt(p.gold), ix + 22, iy + 11);
