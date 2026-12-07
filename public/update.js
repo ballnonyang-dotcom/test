@@ -63,7 +63,7 @@ function update(dt) {
   p.buffs = p.buffs.filter(b => (b.t -= dt) > 0);
   if (p.dead) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = TOWN_SPAWN.tx * TILE; p.y = TOWN_SPAWN.ty * TILE; p.hp = ST.maxHp; p.mp = ST.maxMp; note('ฟื้นคืนชีพที่หมู่บ้าน', '#ccc'); } return tickWorld(dt); }
   p.hp = Math.min(ST.maxHp, p.hp + ST.maxHp * .008 * (1 + ST.vit / 100) * dt * (inTown() ? 6 : 1)); p.mp = Math.min(ST.maxMp, p.mp + ST.maxMp * .02 * (1 + ST.int / 100) * dt * (inTown() ? 4 : 1));
-  p.atkAnim = Math.max(0, (p.atkAnim || 0) - dt); p.castAnim = Math.max(0, (p.castAnim || 0) - dt); portalTick(dt); p.hurt = Math.max(0, (p.hurt || 0) - dt);
+  p.atkAnim = Math.max(0, (p.atkAnim || 0) - dt); p.castAnim = Math.max(0, (p.castAnim || 0) - dt); p.immortal = Math.max(0, (p.immortal || 0) - dt); portalTick(dt); p.hurt = Math.max(0, (p.hurt || 0) - dt);
   // โซนปัจจุบัน
   const z = zoneAt((p.x / TILE) | 0, (p.y / TILE) | 0); if (z && z !== G.zone) { G.zone = z; UI.zoneBanner(z); questEvent('reach', z.id); }
   // ควบคุมด้วยคีย์บอร์ด
@@ -96,22 +96,22 @@ function tickWorld(dt) {
   const p = G.p;
   // มอนสเตอร์ AI
   for (const m of G.mons) {
-    if (!m.alive) continue; m.anim += dt * (m.state === 'chase' ? 8 : 3); m.hit = Math.max(0, m.hit - dt); m.cd -= dt; m.skA = Math.max(0, (m.skA || 0) - dt);
-    if (m.dot > 0) { m.dot -= dt; m.dotT = (m.dotT || 0) - dt; if (m.dotT <= 0) { m.dotT = .5; dmgToMon(m, ST.power * .12, 'poison', { noMiss: 1 }); if (!m.alive) continue; } }
+    if (!m.alive) continue; m.anim += dt * (m.state === 'chase' ? 8 : 3); m.hit = Math.max(0, m.hit - dt); m.cd -= dt; m.skA = Math.max(0, (m.skA || 0) - dt); if (m.boss) m.skillCd = Math.max(0, (m.skillCd || 0) - dt);
+    if (m.vuln > 0) m.vuln = Math.max(0, m.vuln - dt);
+    if (m.dot > 0) { m.dot -= dt; m.dotT = (m.dotT || 0) - dt; if (m.dotT <= 0) { m.dotT = .5; dmgToMon(m, ST.power * .14, 'poison', { noMiss: 1 }); if (!m.alive) continue; } }
+    if (m.stun > 0) { m.stun = Math.max(0, m.stun - dt); continue; }
     const spd = m.spd * (m.slow > 0 ? .5 : 1); if (m.slow > 0) m.slow -= dt;
     const dp = dist(m, p), dh = dist(m, m.home);
     if (m.state === 'idle') { if (!p.dead && dp < (m.boss ? 260 : 200) && !inTown()) m.state = 'chase';
       m.wt -= dt; if (m.wt <= 0) { m.wt = rnd(2, 5); m.wx = m.home.x + rnd(-90, 90); m.wy = m.home.y + rnd(-90, 90); } stepMove(m, m.wx, m.wy, spd * .35, dt); }
     else if (m.state === 'chase') {
       if (p.dead || dh > 520 || inTown()) { m.state = 'return'; continue; }
+      if (m.boss && dp < 360 && (m.skillCd || 0) <= 0 && !p.dead) { bossSpecial(m, MON[m.type]); m.skillCd = m.hp < m.maxHp * .5 ? 3.6 : 5.0; m.cd = Math.max(m.cd, 1.0); }
       if (dp > m.range) stepMove(m, p.x, p.y, spd, dt);
-      else if (m.cd <= 0) { m.cd = m.boss ? 1.1 : 1.4; m.atkA = .25;
+      else if (m.cd <= 0) { m.cd = m.boss ? 1.15 : 1.4; m.atkA = .25;
         const M = MON[m.type];
-        if (M.dboss && Math.random() < .35) bossSpecial(m, M);
-        else if (m.ranged) { if (M.art) { m.skA = .6; m.atkA = 0; } shoot(m.x, m.y - 30, p.x, p.y - 16, m.atk, M.shot || (m.type === 'abyss_ray' ? 'cold' : 'arcane'), { spd: 320, life: 1.2, enemy: 1, r: 9 }); }
-        else { hurtPlayer(m.atk, m); if (M.art) playFx('hit', M.fx || 'blood', p.x, p.y - 14, { s: .55 }); }
-        if (M.dboss) continue;
-        if (m.boss && Math.random() < .3) { m.skA = .6; G.fx.push({ k: 'mark', x: p.x, y: p.y, r: 90, t: 0, life: .9, c: '#ff3a2a', then: () => { G.fx.push({ k: 'boom', x: p.x, y: p.y, r: 90, t: 0, life: .3, c: '#ff3a2a' }); playFx('burst', 'blood', p.x, p.y + 6, { s: 1, shake: 7 }); } , hurt: { x: p.x, y: p.y, r: 90, d: m.atk * 1.6 } }); } }
+        if (m.ranged) { if (M.art) { m.skA = .6; m.atkA = 0; } shoot(m.x, m.y - 30, p.x, p.y - 16, m.atk, M.shot || (m.type === 'abyss_ray' ? 'cold' : 'arcane'), { spd: 320, life: 1.2, enemy: 1, r: 9 }); }
+        else { hurtPlayer(m.atk, m, m.el); if (M.art) playFx('hit', M.fx || 'blood', p.x, p.y - 14, { s: .55 }); } }
       m.atkA = Math.max(0, (m.atkA || 0) - dt);
     } else if (m.state === 'return') { if (stepMove(m, m.home.x, m.home.y, spd * 1.4, dt) || dh < 20) { m.state = 'idle'; if (!(m.boss && bossShared())) m.hp = m.maxHp; } }
   }
@@ -120,12 +120,12 @@ function tickWorld(dt) {
   for (let i = G.proj.length - 1; i >= 0; i--) { const b = G.proj[i];
     if (b.home && b.home.alive) { const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx), ta = Math.atan2(b.home.y - 16 - b.y, b.home.x - b.x), d = ((ta - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI, na = a + Math.max(-9 * dt, Math.min(9 * dt, d)); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; } // กระสุนล็อกเป้า: เลี้ยวตามเป้า
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; let dead = b.life <= 0 || blocked(b.x, b.y + 20);
-    if (b.ghost) { } else if (b.enemy) { if (!p.dead && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 22) { hurtPlayer(b.dmg); dead = true; } }
+    if (b.ghost) { } else if (b.enemy) { if (!p.dead && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 22) { hurtPlayer(b.dmg, b, b.el); dead = true; } }
     else for (const m of G.mons) if (m.alive && !b.hitSet.has(m) && (!b.only || b.only === m) && Math.hypot(b.x - m.x, b.y - (m.y - (MON[m.type].dboss ? 50 : 16))) < (MON[m.type].dboss ? 70 : m.boss ? 40 : 24)) { b.hitSet.add(m); dmgToMon(m, b.dmg, b.el, b); if (b.pierce-- <= 0) { dead = true; break; } }
     if (dead) { G.proj.splice(i, 1); fxBurst(b.x, b.y, EL_COLOR[b.el] || '#c8f', 3); playFx('hit', b.el, b.x, b.y + 8, { s: .75, fx: b.hitFx || undefined }); } }
   // เอฟเฟกต์
   for (let i = G.fx.length - 1; i >= 0; i--) { const f = G.fx[i]; f.t += dt; if (f.vx !== undefined) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; }
-    if (f.t >= f.life) { if (f.then) f.then(); if (f.hurt && !p.dead && Math.hypot(p.x - f.hurt.x, p.y - f.hurt.y) < f.hurt.r) hurtPlayer(f.hurt.d, 'aoe'); G.fx.splice(i, 1); } }
+    if (f.t >= f.life) { if (f.then) f.then(); if (f.hurt && !p.dead && Math.hypot(p.x - f.hurt.x, p.y - f.hurt.y) < f.hurt.r) hurtPlayer(f.hurt.d, 'aoe', f.hurt.el); G.fx.splice(i, 1); } }
   tickVFX(dt);
   for (let i = G.texts.length - 1; i >= 0; i--) { const t = G.texts[i]; t.life -= dt; t.y -= 40 * dt; if (t.life <= 0) G.texts.splice(i, 1); }
   for (const m of G.msg) m.life -= dt; G.msg = G.msg.filter(m => m.life > 0);
@@ -146,7 +146,7 @@ function atkRange(m) { return ST.ranged ? 330 + (ST.rangeBonus || 0) : 58 + (m &
 
 // แยกประเภทสกิล: บัพ/ฟื้นฟู vs โจมตี และตรวจสอบว่าผู้เล่นเปิดใช้งานในออโต้หรือไม่
 function isBuffSkill(sk) { return !!sk && (sk.t === 'buff' || sk.t === 'heal'); }
-function isAttackSkill(sk) { return !!sk && !isBuffSkill(sk); }
+function isAttackSkill(sk) { return !!sk && sk.t !== 'passive' && !isBuffSkill(sk); }
 function isAutoSkillOn(p, id) { const m = p.auto && p.auto.skills; return !m || m[id] !== false; }
 function autoOrderedSkills(p, predicate) {
   const seen = new Set(), out = [];
@@ -323,13 +323,48 @@ function stuckCheck(dt) { const p = G.p; G.sk = G.sk || { t: 0, x: p.x, y: p.y }
     const a = rnd(0, 6.28); for (let d = 120; d > 0; d -= 20) { const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (!blocked(x, y) && lineClear(p, { x, y })) { G.moveTo = { x, y }; G.path = [{ x, y }]; break; } } }
   G.sk = { t: 0, x: p.x, y: p.y }; }
 
-// ท่าพิเศษของบอสดันเจี้ยน
+// ท่าพิเศษของบอสทุกตัว (Boss Signature Skills · 8 บอสทุกโซน)
 function bossSpecial(m, M) {
-  const p = G.p; m.skA = .6; m.atkA = 0;
-  if (m.type === 'ruin_golem') { m.special = 1; const tx = p.x, ty = p.y;
-    G.fx.push({ k: 'mark', x: tx, y: ty, r: 120, t: 0, life: .7, c: '#4ab4ff', then: () => { playFx('nova', 'cold', tx, ty + 4, { s: 1.1, shake: 12 }); playFx('burst', 'phys', tx, ty, { s: .9 }); }, hurt: { x: tx, y: ty, r: 120, d: m.atk * 1.7 } });
-  } else { m.special = Math.random() < .5 ? 1 : 0;
-    if (m.special) { const tx = p.x, ty = p.y; G.fx.push({ k: 'mark', x: tx, y: ty, r: 130, t: 0, life: .8, c: '#c050ff', then: () => { playFx('pillar', 'shadow', tx, ty + 4, { s: 1, shake: 10 }); playFx('nova', 'arcane', tx, ty, { s: 1.2 }); }, hurt: { x: tx, y: ty, r: 130, d: m.atk * 1.8 } }); }
-    else for (let i = -2; i <= 2; i++) shoot(m.x + m.dir * 60, m.y - 60, p.x, p.y - 16, m.atk * .8, 'fire', { spd: 360, life: 1.4, enemy: 1, r: 14, off: i * .14 });
+  const p = G.p; m.skA = .7; m.atkA = 0; m.special = 1;
+  const list = (typeof BOSS_SKILLS !== 'undefined' && BOSS_SKILLS[m.type]) || [
+    { name: 'คลื่นพิโรธ', kind: 'pillar', r: 105, mult: 1.6, tele: .85, el: m.el || 'blood', color: '#ff3a2a', fx: 'explosions/big-explosion' }
+  ];
+  const sk = list[(m._skIdx = ((m._skIdx || 0) + 1) % list.length)];
+  const col = sk.color || EL_COLOR[sk.el] || '#ff4a3a';
+  const rage = m.hp < m.maxHp * .5 ? 1.18 : 1;
+  floatText(m.x, m.y - (M.dboss ? 110 : 74), '⚡ ' + sk.name + '!', col, true);
+  if (sk.kind === 'slam' || sk.kind === 'pillar') {
+    const tx = p.x, ty = p.y;
+    G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: sk.tele || .85, c: col,
+      then: () => { playFx('pillar', sk.el, tx, ty + 4, { fx: sk.fx, s: clamp(sk.r / 95, .9, 1.6), shake: 9 }); G.fx.push({ k: 'boom', noFx: 1, x: tx, y: ty, r: sk.r, t: 0, life: .35, c: col }); },
+      hurt: { x: tx, y: ty, r: sk.r, d: m.atk * sk.mult * rage, el: sk.el } });
+  } else if (sk.kind === 'nova') {
+    const tx = m.x, ty = m.y;
+    G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: sk.tele || .9, c: col,
+      then: () => { playFx('nova', sk.el, tx, ty + 4, { fx: sk.fx, s: clamp(sk.r / 110, 1.0, 1.7), shake: 10 }); G.fx.push({ k: 'boom', noFx: 1, x: tx, y: ty, r: sk.r, t: 0, life: .38, c: col }); },
+      hurt: { x: tx, y: ty, r: sk.r, d: m.atk * sk.mult * rage, el: sk.el } });
+  } else if (sk.kind === 'multi_pillar') {
+    const cnt = sk.count || 3;
+    for (let k = 0; k < cnt; k++) {
+      G.delay.push({ t: k * .28, f: () => {
+        if (!m.alive || p.dead) return;
+        const tx = p.x + (k === 0 ? 0 : rnd(-75, 75)), ty = p.y + (k === 0 ? 0 : rnd(-60, 60));
+        G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: sk.tele || .85, c: col,
+          then: () => { playFx('pillar', sk.el, tx, ty + 4, { fx: sk.fx, s: clamp(sk.r / 95, .85, 1.45), shake: 7 }); G.fx.push({ k: 'boom', noFx: 1, x: tx, y: ty, r: sk.r, t: 0, life: .32, c: col }); },
+          hurt: { x: tx, y: ty, r: sk.r, d: m.atk * sk.mult * rage, el: sk.el } });
+      } });
+    }
+  } else if (sk.kind === 'volley') {
+    const n = sk.n || 5, sp = sk.spread || .16;
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * sp;
+      shoot(m.x, m.y - 34, p.x, p.y - 16, m.atk * sk.mult * rage, sk.el, { spd: sk.spd || 340, life: 1.5, enemy: 1, r: 12, off, fx: sk.shotFx || null });
+    }
+  } else if (sk.kind === 'ring') {
+    const n = sk.n || 8, baseA = Math.atan2(p.y - m.y, p.x - m.x);
+    for (let i = 0; i < n; i++) {
+      const a = baseA + i * Math.PI * 2 / n;
+      shoot(m.x, m.y - 30, m.x + Math.cos(a) * 200, m.y - 30 + Math.sin(a) * 200, m.atk * sk.mult * rage, sk.el, { spd: sk.spd || 300, life: 1.6, enemy: 1, r: 11, fx: sk.shotFx || null });
+    }
   }
 }

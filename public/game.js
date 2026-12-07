@@ -60,6 +60,20 @@ function randomGear(lv, rarBoost) {
   const keys = Object.keys(BASES); let k = pick(keys);
   return makeGear(k, tier, rar, lv);
 }
+function makeSetGear(setId, lv, baseKey) {
+  const S = ITEM_SETS[setId] || ITEM_SETS.set_phys;
+  const L = clamp(Math.round(lv || 1), 1, MAX_LV + 5);
+  const keys = Object.keys(S.pieces);
+  const bk = baseKey && S.pieces[baseKey] ? baseKey : pick(keys);
+  const B = BASES[bk], tier = clamp(Math.floor((L - 1) / 10), 0, 4);
+  const it = { uid: UID++, kind: 'gear', base: bk, slot: B.slot, tier, lv: L, rar: 3, setId: S.id, name: S.pieces[bk], plus: 0, aff: {}, runes: [], sockets: B.sockets ? Math.min(B.sockets, 2) : 0 };
+  const sc = 1 + tier * 1.3 + L * .075;
+  if (B.dmg) it.dmg = Math.round(B.dmg * sc * 1.55);
+  if (B.def) it.def = Math.round(B.def * sc * 1.55);
+  const ps = S.pieceStats(bk, L);
+  for (const k in ps) it.aff[k] = ps[k];
+  return it;
+}
 function itemValue(it) {
   if (it.kind === 'gear') return Math.round((25 + Math.pow(it.lv, 1.6) * 6) * RARITY[it.rar].mul * (1 + it.sockets * .2 + it.runes.length * .4 + it.plus * .15));
   if (it.kind === 'potion') return POTIONS.find(p => p.id === it.id).price;
@@ -73,7 +87,7 @@ function itemName(it) {
   if (it.kind === 'rune') return RUNES.find(r => r.id === it.id).name;
   if (it.kind === 'mat') return MATS[it.id].name;
 }
-function itemColor(it) { return it.kind === 'gear' ? (runeword(it) ? '#c8a860' : RARITY[it.rar].color) : it.kind === 'rune' ? '#e8a040' : it.kind === 'potion' ? POTIONS.find(p => p.id === it.id).color : MATS[it.id].rare ? '#6f8dff' : '#cfc8b8'; }
+function itemColor(it) { return it.kind === 'gear' ? (it.setId && ITEM_SETS[it.setId] ? ITEM_SETS[it.setId].color : runeword(it) ? '#c8a860' : RARITY[it.rar].color) : it.kind === 'rune' ? '#e8a040' : it.kind === 'potion' ? POTIONS.find(p => p.id === it.id).color : MATS[it.id].rare ? '#6f8dff' : '#cfc8b8'; }
 const BAG = 48;
 const bagCap = p => Math.min(BAG_MAX, Math.max(BAG, (p.bagSize | 0) || BAG));
 function bagExpandInfo(p) { const cap = bagCap(p); if (cap >= BAG_MAX) return null; return { cost: BAG_EXP_COST((cap - BAG) / BAG_STEP), to: Math.min(BAG_MAX, cap + BAG_STEP) }; }
@@ -102,8 +116,8 @@ function addItem(p, it) {
   if (it.kind !== 'gear') it.n = it.n || 1;
   p.inv.push(it); return true;
 }
-function autoSellJunk(p) { let t = 0, n0 = p.inv.length; p.inv = p.inv.filter(it => { const q = curQuest(); const junk = (it.kind === 'gear' && it.rar <= 2 && !it.runes.length && gearScore(p, it) <= gearScore(p, p.equip[it.slot === 'ring1' ? 'ring1' : it.slot])) || (it.kind === 'mat' && !MATS[it.id].heal && !MATS[it.id].mana && !['ore', 'core'].includes(it.id) && !(q && q.item === it.id)); if (junk) t += Math.round(sellPrice(it) * (it.n || 1) * .6); return !junk; }); if (p.inv.length < n0) { p.gold += t; note('กระเป๋าเต็ม: ขายของทั่วไปอัตโนมัติ +' + fmt(t) + ' ทอง (60%)', '#f2d24b'); return true; } return false; }
-function gearScore(p, it) { if (!it) return -1; let s = (it.dmg || 0) * 3 * (1 + it.plus * .08) + (it.def || 0) * 1.5 * (1 + it.plus * .08) + it.runes.length * 8; for (const k in it.aff) s += (['atkP', 'crit', 'leech', 'speed', 'gold'].includes(k) ? 3 : 1) * it.aff[k] * (k === CLASSES[p.cls].stat ? 2 : 1);
+function autoSellJunk(p) { let t = 0, n0 = p.inv.length; p.inv = p.inv.filter(it => { const q = curQuest(); const junk = (it.kind === 'gear' && !it.setId && it.rar <= 2 && !it.runes.length && gearScore(p, it) <= gearScore(p, p.equip[it.slot === 'ring1' ? 'ring1' : it.slot])) || (it.kind === 'mat' && !MATS[it.id].heal && !MATS[it.id].mana && !['ore', 'core'].includes(it.id) && !(q && q.item === it.id)); if (junk) t += Math.round(sellPrice(it) * (it.n || 1) * .6); return !junk; }); if (p.inv.length < n0) { p.gold += t; note('กระเป๋าเต็ม: ขายของทั่วไปอัตโนมัติ +' + fmt(t) + ' ทอง (60%)', '#f2d24b'); return true; } return false; }
+function gearScore(p, it) { if (!it) return -1; let s = (it.dmg || 0) * 3 * (1 + it.plus * .08) + (it.def || 0) * 1.5 * (1 + it.plus * .08) + it.runes.length * 8 + (it.setId ? 40 : 0); for (const k in it.aff) s += (['atkP', 'crit', 'leech', 'speed', 'aspd', 'dodge', 'dmgRed', 'elemBonus', 'gold'].includes(k) ? 3 : 1) * it.aff[k] * (k === CLASSES[p.cls].stat ? 2 : 1);
   if (it.slot === 'weapon' && !canUseBase(p.cls, it.base)) s *= .05; return s; }
 function autoEquip(p, it) { if (it.lv > p.lv + 3) return; if (it.slot === 'weapon' && !canUseBase(p.cls, it.base)) return; let slot = it.slot; if (slot === 'ring1') slot = !p.equip.ring1 ? 'ring1' : !p.equip.ring2 ? 'ring2' : (gearScore(p, p.equip.ring1) < gearScore(p, p.equip.ring2) ? 'ring1' : 'ring2');
   if (slot === 'offhand' && p.equip.weapon && p.equip.weapon.base === 'bow') return; if (it.base === 'bow' && p.equip.offhand) return;
@@ -119,15 +133,36 @@ function runeword(it) {
 // ---------- สเตตัส ----------
 function stats(p) {
   if (p.agi == null) p.agi = 5;
-  const s = { str: p.str, dex: p.dex, agi: p.agi, int: p.int, vit: p.vit, hp: 0, mp: 0, atk: 0, atkP: 0, def: 0, crit: 5, leech: 0, gold: 0, speed: 0, fire: 0, cold: 0, wdmg: 3 };
-  const add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; };
+  const s = { str: p.str, dex: p.dex, agi: p.agi, int: p.int, vit: p.vit, hp: 0, mp: 0, atk: 0, atkP: 0, def: 0, crit: 5, critDmg: 0, leech: 0, gold: 0, speed: 0, aspd: 0, dodge: 0, dmgRed: 0, elemBonus: 0, poisonMul: 0, darkResist: 0, mpCostRed: 0, cdRed: 0, healPow: 0, buffDurMul: 0, lowHpAtkP: 0, fire: 0, cold: 0, wdmg: 3, sets: {} };
+  const add = o => { if (!o) return; for (const k in o) s[k] = (s[k] || 0) + o[k]; };
+  const setAcc = {};
   for (const sl of SLOTS) { const it = p.equip[sl]; if (!it) continue;
     const pm = 1 + it.plus * .08; if (it.dmg) s.wdmg = it.dmg * pm; if (it.def) s.def += it.def * pm; add(it.aff);
     for (const r of it.runes) { const R = RUNES.find(x => x.id === r); add(sl === 'weapon' ? R.weapon : R.armor); }
-    const rw = runeword(it); if (rw) add(rw.bonus); }
+    const rw = runeword(it); if (rw) add(rw.bonus);
+    if (it.setId && typeof ITEM_SETS !== 'undefined' && ITEM_SETS[it.setId]) {
+      const g = setAcc[it.setId] || (setAcc[it.setId] = { cnt: 0, lvSum: 0 });
+      g.cnt++; g.lvSum += (it.lv || p.lv);
+    }
+  }
+  // โบนัสเซ็ตไอเทมบอส (2 / 4 / 6 ชิ้น · สเกลตามเลเวลเฉลี่ยของชิ้นที่สวม)
+  for (const sid in setAcc) {
+    const g = setAcc[sid], avgLv = Math.round(g.lvSum / g.cnt), S = ITEM_SETS[sid];
+    s.sets[sid] = { count: g.cnt, avgLv };
+    for (const tier of S.bonuses(avgLv)) if (g.cnt >= tier.need) add(tier.stats);
+  }
+  // สกิลติดตัว (Passive) ของคลาสย่อย
+  if (typeof allSkills === 'function') {
+    for (const sk of allSkills(p)) {
+      if (sk.t !== 'passive' || !sk.passive) continue;
+      const lv = p.skills[sk.id] || 0; if (lv < 1) continue;
+      for (const k in sk.passive) s[k] = (s[k] || 0) + sk.passive[k] + (sk.pl || 0) * (lv - 1);
+    }
+  }
   for (const b of p.buffs) add(b.s);
   const main = CLASSES[p.cls].stat;
   s.maxHp = Math.round(70 + p.lv * 12 + s.vit * 11 + s.hp); s.maxMp = Math.round(25 + p.lv * 3 + s.int * 5 + s.mp);
+  if (s.lowHpAtkP && p.hp > 0 && p.hp < s.maxHp * .5) s.atkP += s.lowHpAtkP;
   // STR = กายภาพ · INT = เวท · DEX = ตีไกล/แม่นยำ/ลดเวลาร่าย · AGI = ตีไว/หลบ · VIT = HP/เกราะ
   const base = s.wdmg + s.atk + p.lv, mul = 1 + s.atkP / 100;
   s.ppower = (base + s.str * (main === 'str' ? 1.4 : .8) + s.dex * (main === 'dex' ? 1.4 : .3) + (main === 'int' ? s.int * .6 : 0)) * mul;
@@ -135,8 +170,8 @@ function stats(p) {
   s.power = main === 'int' ? s.mpower : s.ppower;
   s.armor = s.def + s.dex * .3 + p.lv + s.vit * .25; s.moveSpd = 190 * (1 + s.speed / 100);
   s.ranged = p.equip.weapon && (p.equip.weapon.base === 'bow' || p.equip.weapon.base === 'staff');
-  s.aspd = s.agi * .8; s.dodge = Math.min(45, s.agi * .35 + s.dex * .05); s.acc = 70 + s.dex * 1.2 + p.lv;
-  s.castMul = clamp(1 - s.dex * .006, .35, 1); s.rangeBonus = s.ranged ? Math.min(170, s.dex * 2.5) : 0;
+  s.aspd = s.agi * .8 + (s.aspd || 0); s.dodge = Math.min(65, s.agi * .35 + s.dex * .05 + (s.dodge || 0)); s.acc = 70 + s.dex * 1.2 + p.lv;
+  s.castMul = clamp(1 - s.dex * .006 - (s.mpCostRed || 0) * .005, .30, 1); s.rangeBonus = s.ranged ? Math.min(170, s.dex * 2.5) : 0;
   s.hp = s.maxHp; s.mp = s.maxMp; return s;
 }
 let ST = null; // cache ต่อเฟรม
@@ -173,14 +208,21 @@ function dmgToMon(m, raw, el, opt) {
   if (!m.alive) return;
   if (!(opt && opt.noMiss)) { const eva = 30 + m.lv * 2 + (m.boss ? 15 : 0), hc = clamp(.8 + (ST.acc - eva) / 250, .55, .97); // ความแม่นยำ (DEX)
     if (Math.random() > hc) { floatText(m.x, m.y - 40, 'พลาด', '#9a9a9a'); if (m.state === 'idle') m.state = 'chase'; return; } }
-  const s = ST; let crit = Math.random() * 100 < s.crit; let d = raw * (crit ? 1.9 : 1);
+  const s = ST; let crit = Math.random() * 100 < s.crit; let d = raw * (crit ? (1.9 + (s.critDmg || 0) / 100) : 1);
   if (el === 'fire') d += s.fire; if (el === 'cold' || el === 'ice') d += s.cold;
+  if (s.elemBonus && el && el !== 'phys' && el !== 'normal') d *= (1 + s.elemBonus / 100);
+  if (s.poisonMul && el === 'poison') d *= (1 + s.poisonMul / 100);
+  if (m.vuln > 0) d *= 1.25;
   const monEl = m.el || (MON[m.type] && MON[m.type].el) || 'normal';
   const em = typeof elemDamageMod === 'function' ? elemDamageMod(el, monEl) : { mul: 1, kind: 'normal', tag: '', color: '#fff' };
   d = Math.max(1, Math.round(d * em.mul * 100 / (100 + m.def) * rnd(.9, 1.1)));
   m.hp -= d; m.hit = .12; if (m.boss && bossShared()) netBossHit(m, d); VFX.hit(m.x, m.y - (m.boss ? 40 : 20), crit ? '#ffd84a' : em.kind === 'weak' ? '#ffe45a' : EL_COLOR[el] || '#fff', crit || em.kind === 'weak' ? 12 : 5); if (crit) G.shake = Math.max(G.shake || 0, 4); G.lastHit = G.t; if (m.state === 'idle') m.state = 'chase';
-  if (opt && opt.slow) m.slow = 2.5; if (opt && opt.dot) m.dot = 4;
-  if (s.leech) G.p.hp = Math.min(s.maxHp, G.p.hp + d * s.leech / 100);
+  if (opt && opt.slow) m.slow = Math.max(m.slow || 0, 2.5); if (opt && opt.dot) m.dot = Math.max(m.dot || 0, 4.5);
+  if (opt && opt.stun) { m.stun = Math.max(m.stun || 0, m.boss ? opt.stun * .45 : opt.stun); floatText(m.x, m.y - 72, 'สตัน!', '#ffe07a'); }
+  if (opt && opt.weaken) { m.vuln = Math.max(m.vuln || 0, opt.weaken); floatText(m.x, m.y - 72, 'อ่อนแอ +25%', '#d48aff'); }
+  if (opt && opt.knockback && !m.boss) { const ka = Math.atan2(m.y - G.p.y, m.x - G.p.x); const nx = m.x + Math.cos(ka) * opt.knockback, ny = m.y + Math.sin(ka) * opt.knockback; if (!blocked(nx, ny)) { m.x = nx; m.y = ny; } }
+  const ls = (s.leech || 0) / 100 + ((opt && opt.lifesteal) || 0);
+  if (ls > 0) G.p.hp = Math.min(s.maxHp, G.p.hp + d * ls);
   const dmgCol = crit ? '#ffd84a' : em.kind === 'weak' ? '#ffe45a' : em.kind === 'resist' ? '#8ea8cc' : em.kind === 'same' ? '#c8c0b0' : (EL_COLOR[el] || '#fff');
   floatText(m.x, m.y - 40, fmt(d) + (em.kind === 'weak' ? '▲' : em.kind === 'resist' ? '▼' : ''), dmgCol, crit || em.kind === 'weak');
   if (em.tag) floatText(m.x, m.y - 60, em.tag, em.color, false);
@@ -208,7 +250,16 @@ function killMon(m) {
   for (let i = 0; i < k; i++) if (Math.random() < (m.boss ? 1 : m.elite ? .5 : .1)) drop(m, randomGear(L, m.boss ? .3 : m.elite ? .1 : 0));
   if (Math.random() < (m.boss ? .7 : m.elite ? .15 : .025)) { const mx = clamp(Math.floor(L / 2.5) + (m.boss ? 1 : 0), 0, 19); drop(m, { kind: 'rune', id: 'r' + irnd(Math.max(0, mx - 4), mx), n: 1 }); }
   if (m.boss || m.elite) drop(m, { kind: 'shard', n: m.boss ? irnd(5, 10) : irnd(1, 3) });
-  if (m.boss) drop(m, { kind: 'diamond', n: MON[m.type].dboss ? irnd(5, 8) : irnd(2, 4) }); else if (m.elite && Math.random() < .3) drop(m, { kind: 'diamond', n: 1 });
+  if (m.boss) {
+    drop(m, { kind: 'diamond', n: MON[m.type].dboss ? irnd(5, 8) : irnd(2, 4) });
+    if (typeof ITEM_SETS !== 'undefined' && Math.random() < (typeof BOSS_SET_DROP_RATE !== 'undefined' ? BOSS_SET_DROP_RATE : 0.10)) {
+      const sid = pick(Object.keys(ITEM_SETS));
+      const sGear = makeSetGear(sid, L);
+      drop(m, sGear);
+      note('✨ บอสดรอปเซ็ต [' + ITEM_SETS[sid].role + ']: ' + sGear.name + ' (Lv ' + L + ')!', ITEM_SETS[sid].color);
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast('บอสดรอปไอเทมเซ็ต: ' + sGear.name + '!');
+    }
+  } else if (m.elite && Math.random() < .3) drop(m, { kind: 'diamond', n: 1 });
   if (G.target === m) G.target = null;
 }
 function drop(m, it) { G.drops.push({ x: m.x + rnd(-36, 36), y: m.y + rnd(-26, 26), it, t: 0, life: 90 }); }
@@ -224,11 +275,13 @@ function pickupTick(dt) {
       else { ok = addItem(p, it); if (ok && it.kind === 'gear' && p.auto.on) autoEquip(p, it); if (ok) note('ได้รับ ' + itemName(it) + (it.n > 1 ? ' ×' + it.n : ''), itemColor(it)); questEvent('collect'); }
       if (ok) G.drops.splice(i, 1); } }
 }
-function hurtPlayer(raw, from) {
+function hurtPlayer(raw, from, el) {
   const p = G.p; if (p.dead) return; if (from !== 'aoe' && Math.random() * 100 < ST.dodge) { floatText(p.x, p.y - 50, 'หลบ!', '#9fe0ff'); return; } // หลบหลีก (AGI)
-  const d = Math.max(1, Math.round(raw * 100 / (100 + ST.armor) * rnd(.85, 1.15)));
+  let red = Math.min(65, ST.dmgRed || 0);
+  if ((el === 'dark' || el === 'shadow') && ST.darkResist) red = Math.min(75, red + ST.darkResist);
+  const d = Math.max(1, Math.round(raw * (1 - red / 100) * 100 / (100 + ST.armor) * rnd(.85, 1.15)));
   p.hp -= d; p.hurt = .15; VFX.hit(p.x, p.y - 34, '#ff3a3a', 6); floatText(p.x, p.y - 50, '-' + d, '#ff4a4a'); if (d > ST.maxHp * .12) G.shake = Math.max(G.shake || 0, 5);
-  if (p.hp <= 0) die();
+  if (p.hp <= 0) { if (p.immortal > 0) { p.hp = 1; floatText(p.x, p.y - 72, 'อมตะ!', '#ffe47a', true); } else die(); }
 }
 function die() {
   const p = G.p; p.dead = 3; p.casting = null; G.deaths = (G.deaths || []); G.deaths.push((G.zone ? G.zone.id : -1) + ':' + (G.target ? G.target.type + (G.target.boss ? 'B' : '') : '-') + ':L' + p.lv); const loss = Math.floor(p.gold * .1); p.gold -= loss; note('คุณล้มลง… เสียทอง ' + fmt(loss), '#ff4a4a');
@@ -277,11 +330,13 @@ function shoot(x, y, tx, ty, dmg, el, o) {
   const a = Math.atan2(ty - y, tx - x) + (o.off || 0); G.proj.push({ x, y, vx: Math.cos(a) * o.spd, vy: Math.sin(a) * o.spd, dmg, el, life: o.life || 1, pierce: o.pierce || 0, hitSet: new Set(), slow: o.slow, dot: o.dot, enemy: o.enemy, r: o.r || 8, home: o.home, only: o.only, fx: o.fx || null, hitFx: o.hitFx || null });
   if (!o.enemy) netProj(G.proj[G.proj.length - 1]);
 }
+function skillMpCost(sk) { return Math.max(0, Math.round((sk.mp || 0) * (1 - Math.min(50, (ST && ST.mpCostRed) || 0) / 100))); }
 function castSkill(id, tx, ty, aim) { // aim = { fixed:true, lock:monster } จากระบบเล็ง (aim.js) · ไม่ส่ง = ร่ายแบบเดิม (ออโต้)
-  const p = G.p, sk = getSkill(id); if (!sk || p.dead) return false; const lv = p.skills[id] || 0;
+  const p = G.p, sk = getSkill(id); if (!sk || p.dead) return false; if (sk.t === 'passive') return false; const lv = p.skills[id] || 0;
   if (lv < 1) { note('ยังไม่ได้เรียนสกิลนี้', '#aaa'); return false; }
   if (p.casting) return false;
-  if (p.cds[id] > 0) return false; if (p.mp < sk.mp) { note('มานาไม่พอ', '#5a8aff'); return false; }
+  const cost = skillMpCost(sk);
+  if (p.cds[id] > 0) return false; if (p.mp < cost) { note('มานาไม่พอ', '#5a8aff'); return false; }
   const ct = castTimeOf(sk);
   if (ct > .05) { p.casting = { id, t: 0, dur: ct, tx, ty, aim, tgt: aim ? (aim.lock || null) : (G.target && G.target.alive ? G.target : null), name: sk.name }; p.dir = tx < p.x ? -1 : 1; p.castAnim = ct; return true; } // เริ่มร่าย: แสดงหลอดร่ายเวท
   return releaseSkill(id, tx, ty, aim);
@@ -302,8 +357,12 @@ function releaseSkill(id, tx, ty, aim) {
   const p = G.p, sk = getSkill(id); if (!sk || p.dead) return false; const lv = p.skills[id] || 0;
   const mode = tgMode(sk), lk = aim && aim.lock ? aim.lock : (mode === 'lock' && G.target && G.target.alive ? G.target : null); // เป้าที่ล็อก (ออโต้ก็ล็อกเป้าปัจจุบัน)
   if (sk.t === 'aoe') { const d = Math.hypot(tx - p.x, ty - p.y); if (d > AIM_RANGE.ground) { tx = p.x + (tx - p.x) * AIM_RANGE.ground / d; ty = p.y + (ty - p.y) * AIM_RANGE.ground / d; } } // จำกัดระยะเล็งพื้น
-  p.mp -= sk.mp; p.cds[id] = sk.cd; p.atkAnim = .22; p.dir = tx < p.x ? -1 : 1; if (sk.t !== 'melee') { p.castAnim = .4; p.atkAnim = 0; }
-  const dmg = powerOf(sk.el) * (sk.m + sk.ml * (lv - 1)), o = { slow: sk.slow, dot: sk.dot, fx: sk.fx, hitFx: sk.hitFx };
+  p.mp = Math.max(0, p.mp - skillMpCost(sk)); p.cds[id] = sk.cd * (1 - Math.min(45, (ST && ST.cdRed) || 0) / 100);
+  if (sk.hpCost && p.hp > ST.maxHp * sk.hpCost + 1) p.hp -= ST.maxHp * sk.hpCost;
+  if (sk.immortal) p.immortal = Math.max(p.immortal || 0, sk.immortal);
+  p.atkAnim = .22; p.dir = tx < p.x ? -1 : 1; if (sk.t !== 'melee') { p.castAnim = .4; p.atkAnim = 0; }
+  const dmg = powerOf(sk.el) * ((sk.m || 0) + (sk.ml || 0) * (lv - 1)), o = { slow: sk.slow, dot: sk.dot, stun: sk.stun, weaken: sk.weaken, knockback: sk.knockback, lifesteal: sk.lifesteal, fx: sk.fx, hitFx: sk.hitFx };
+  const doHeal = frac => { if (!frac) return; const h = Math.round(ST.maxHp * frac * (1 + (ST.healPow || 0) / 100)); p.hp = Math.min(ST.maxHp, p.hp + h); floatText(p.x, p.y - 60, '+' + h, '#7aff7a'); };
   switch (sk.t) {
     case 'melee': meleeArc(tx, ty, dmg, sk.hits || 1, sk.el, 80, o); break;
     case 'proj':
@@ -316,15 +375,15 @@ function releaseSkill(id, tx, ty, aim) {
       if (MT) { // อุกกาบาต: เล่นเอฟเฟกต์ pixelfx fire/meteor ตกลงมา ดาเมจลงตอนกระแทกพื้น
         playFx('meteor', sk.el, tx, ty, { net: 1, fx: 'fire/meteor', s: sk.r / MT.ref, dur: MT.life });
         G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: clamp(MT.impactT, .35, 2), c: EL_COLOR[sk.el], then: () => { fxBurst(tx, ty, EL_COLOR[sk.el], 18); G.shake = Math.max(G.shake || 0, 10); for (const m of G.mons) if (m.alive && dist(m, { x: tx, y: ty }) < sk.r) dmgToMon(m, dmg, sk.el, o); } });
-      } else G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: .48, c: EL_COLOR[sk.el], then: () => { fxBurst(tx, ty, EL_COLOR[sk.el], 14); playFx('pillar', sk.el, tx, ty + 8, { net: 1, fx: sk.fx, s: clamp(sk.r / 95, .75, 1.55), shake: 6 }); G.fx.push({ k: 'boom', noFx: 1, x: tx, y: ty, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); for (const m of G.mons) if (m.alive && dist(m, { x: tx, y: ty }) < sk.r) dmgToMon(m, dmg, sk.el, o); } });
+      } else G.fx.push({ k: 'mark', x: tx, y: ty, r: sk.r, t: 0, life: .48, c: EL_COLOR[sk.el], then: () => { fxBurst(tx, ty, EL_COLOR[sk.el], 14); playFx('pillar', sk.el, tx, ty + 8, { net: 1, fx: sk.fx, s: clamp(sk.r / 95, .75, 1.55), shake: 6 }); G.fx.push({ k: 'boom', noFx: 1, x: tx, y: ty, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); if (sk.healAndDmg) doHeal(sk.healAndDmg); for (const m of G.mons) if (m.alive && dist(m, { x: tx, y: ty }) < sk.r) { if (sk.pull && !m.boss) { const px = m.x + (tx - m.x) * .55, py = m.y + (ty - m.y) * .55; if (!blocked(px, py)) { m.x = px; m.y = py; } } dmgToMon(m, dmg, sk.el, o); } } });
       break; }
-    case 'nova': playFx('nova', sk.el, p.x, p.y + 4, { net: 1, fx: sk.fx, s: clamp(sk.r / 115, .8, 1.5), shake: 5 }); G.fx.push({ k: 'boom', noFx: 1, x: p.x, y: p.y, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); for (const m of G.mons) if (m.alive && dist(m, p) < sk.r) dmgToMon(m, dmg, sk.el, o); break;
-    case 'buff': { const s = {}; for (const k in sk.buff) s[k] = sk.buff[k] + (sk.bl || 0) * (lv - 1); p.buffs = p.buffs.filter(b => b.id !== id); p.buffs.push({ id, s, t: sk.dur, name: sk.name }); playFx('buff', sk.el, p.x, p.y + 6, { net: 1, fx: sk.fx, s: .9, follow: p }); break; }
-    case 'heal': { const h = Math.round(ST.maxHp * (sk.m + sk.ml * (lv - 1))); p.hp = Math.min(ST.maxHp, p.hp + h); floatText(p.x, p.y - 60, '+' + h, '#7aff7a'); playFx('heal', sk.el === 'holy' || sk.el === 'blood' || sk.el === 'poison' || sk.el === 'bolt' ? sk.el : 'holy', p.x, p.y + 4, { net: 1, fx: sk.fx, s: .95, follow: p }); break; }
+    case 'nova': playFx('nova', sk.el, p.x, p.y + 4, { net: 1, fx: sk.fx, s: clamp(sk.r / 115, .8, 1.5), shake: 5 }); G.fx.push({ k: 'boom', noFx: 1, x: p.x, y: p.y, r: sk.r, t: 0, life: .35, c: EL_COLOR[sk.el] }); if (sk.healAndDmg) doHeal(sk.healAndDmg); for (const m of G.mons) if (m.alive && dist(m, p) < sk.r) dmgToMon(m, dmg, sk.el, o); break;
+    case 'buff': { const s = {}; for (const k in sk.buff) s[k] = sk.buff[k] + (sk.bl || 0) * (lv - 1); const dur = sk.dur * (1 + (ST.buffDurMul || 0) / 100); p.buffs = p.buffs.filter(b => b.id !== id); p.buffs.push({ id, s, t: dur, name: sk.name }); if (sk.healAndDmg) doHeal(sk.healAndDmg); playFx('buff', sk.el, p.x, p.y + 6, { net: 1, fx: sk.fx, s: .9, follow: p }); break; }
+    case 'heal': { doHeal((sk.m || 0) + (sk.ml || 0) * (lv - 1)); if (sk.manaHeal) { const mm = Math.round(ST.maxMp * sk.manaHeal); p.mp = Math.min(ST.maxMp, p.mp + mm); floatText(p.x, p.y - 78, '+' + mm + ' MP', '#6a9aff'); } if (sk.cleanse) { floatText(p.x, p.y - 92, 'ล้างสถานะ!', '#fff2a0'); } playFx('heal', sk.el === 'holy' || sk.el === 'blood' || sk.el === 'poison' || sk.el === 'bolt' ? sk.el : 'holy', p.x, p.y + 4, { net: 1, fx: sk.fx, s: .95, follow: p }); break; }
     case 'dash': { const a = Math.atan2(ty - p.y, tx - p.x), L2 = Math.min(240, Math.hypot(tx - p.x, ty - p.y)); let nx = p.x, ny = p.y;
       for (let d = 0; d < L2; d += 8) { const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (blocked(x, y)) break; nx = x; ny = y; }
       playFx('hit', sk.el, p.x, p.y + 4, { net: 1, fx: sk.fx, s: .9 }); fxBurst(p.x, p.y, EL_COLOR[sk.el], 8); p.x = nx; p.y = ny; playFx('burst', sk.el, nx, ny + 4, { net: 1, fx: sk.fx2 || sk.fx, s: .85, shake: 3 });
-      if (sk.m > 0) for (const m of G.mons) if (m.alive && dist(m, p) < 80) dmgToMon(m, dmg, sk.el); break; }
+      if (sk.m > 0) for (const m of G.mons) if (m.alive && dist(m, p) < 92) dmgToMon(m, dmg, sk.el, o); break; }
   }
   return true;
 }

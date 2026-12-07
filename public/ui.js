@@ -15,7 +15,8 @@ const UI = {
 };
 
 // ---------- ทูลทิป ----------
-function affText(k, v) { const a = AFFIX.find(x => x.k === k); const nm = a ? a.name : ({ atk: 'โจมตี', hp: 'HP', mp: 'MP', def: 'ป้องกัน' }[k] || k); const pct = a && a.pct; return '+' + (pct ? (+v).toFixed(1) : Math.round(v)) + (pct ? '' : ' ') + nm; }
+const EXTRA_AFF = { atk: ['โจมตี', 0], hp: ['HP', 0], mp: ['MP', 0], def: ['ป้องกัน', 0], aspd: ['% ความเร็วโจมตี', 1], dodge: ['% หลบหลีก', 1], dmgRed: ['% ลดความเสียหาย', 1], elemBonus: ['% ดาเมจธาตุ', 1], poisonMul: ['% ดาเมจพิษ', 1], darkResist: ['% ต้านธาตุมืด', 1], mpCostRed: ['% ลดใช้มานา', 1], cdRed: ['% ลดคูลดาวน์', 1], critDmg: ['% แรงคริติคอล', 1], healPow: ['% พลังฟื้นฟู', 1], buffDurMul: ['% นานบัฟ', 1], lowHpAtkP: ['% โจมตีเมื่อเลือดต่ำ', 1] };
+function affText(k, v) { const a = AFFIX.find(x => x.k === k), ex = EXTRA_AFF[k]; const nm = a ? a.name : (ex ? ex[0] : k); const pct = (a && a.pct) || (ex && ex[1]); return '+' + (pct ? (+v).toFixed(1) : Math.round(v)) + (pct ? '' : ' ') + nm; }
 function bonusText(o) { return Object.entries(o).map(([k, v]) => affText(k, v)).join(', '); }
 function itemTip(it, extra) {
   const CAT = CAT_BY_ID[itemCat(it)];
@@ -29,6 +30,15 @@ function itemTip(it, extra) {
     if (it.sockets) { h += `<div class="mut">รู ${it.runes.length}/${it.sockets}: ` + Array.from({ length: it.sockets }, (_, i) => it.runes[i] ? RUNES.find(r => r.id === it.runes[i]).short : '○').join(' ') + '</div>';
       for (const r of it.runes) { const R = RUNES.find(x => x.id === r); h += `<div class="gold">${R.short}: ${bonusText(it.slot === 'weapon' ? R.weapon : R.armor)}</div>`; } }
     const rw = runeword(it); if (rw) h += `<div class="gold">คำรูน「${rw.name}」: ${bonusText(rw.bonus)}</div>`;
+    if (it.setId && typeof ITEM_SETS !== 'undefined' && ITEM_SETS[it.setId]) {
+      const S = ITEM_SETS[it.setId], info = (ST && ST.sets && ST.sets[it.setId]) || { count: 0, avgLv: it.lv };
+      const refLv = info.count > 0 ? info.avgLv : it.lv;
+      h += `<div style="margin-top:5px;padding-top:4px;border-top:1px solid rgba(255,255,255,.15);color:${S.color}"><b>✦ ${esc(S.name)} (${S.role}) [${info.count}/6]</b></div>`;
+      for (const b of S.bonuses(refLv)) {
+        const on = info.count >= b.need;
+        h += `<div style="color:${on ? '#7aff9a' : '#7a756c'};font-size:12px">(${b.need} ชิ้น) ${esc(bonusText(b.stats))}</div>`;
+      }
+    }
   } else if (it.kind === 'rune') { const R = RUNES.find(x => x.id === it.id); h += `<div class="mut">รูนระดับ ${+it.id.slice(1) + 1} · ×${it.n}</div><div>ในอาวุธ: ${bonusText(R.weapon)}</div><div>ในเกราะ/อื่น: ${bonusText(R.armor)}</div>`; }
   else if (it.kind === 'potion') { const P0 = POTIONS.find(x => x.id === it.id); h += `<div>${P0.hp ? 'ฟื้น HP ' + P0.hp : ''}${P0.mp ? 'ฟื้น MP ' + P0.mp : ''}${P0.hpP ? 'ฟื้น HP/MP 35%' : ''}</div><div class="mut">×${it.n}</div>`; }
   else if (it.kind === 'mat') { const M = MATS[it.id]; h += `<div class="mut">จำนวน ×${it.n}${M.heal ? ' · กินฟื้น HP ' + M.heal : ''}${M.mana ? ' · กินฟื้น MP ' + M.mana : ''}</div><div>ราคาตลาดตอนนี้ ×${G.market[it.id]}</div>`; }
@@ -41,7 +51,7 @@ function showTip(html, ev) { const t = $('#tip'); t.innerHTML = html; t.hidden =
 function hideTip() { $('#tip').hidden = true; }
 function cell(it, act, i, cls) {
   if (!it) return `<div class="cell empty ${cls || ''}" data-act="${act}" data-i="${i}"></div>`;
-  return `<div class="cell ${cls || ''}" data-act="${act}" data-i="${i}" data-tip="${act}:${i}" style="--rc:${itemColor(it)}"><canvas width="44" height="44" data-icon="${act}:${i}"></canvas>${it.n > 1 ? `<span class="n">${it.n}</span>` : ''}${it.kind === 'gear' && it.sockets ? `<span class="sock">${'◆'.repeat(it.runes.length)}${'◇'.repeat(it.sockets - it.runes.length)}</span>` : ''}${it.plus ? `<span class="pl">+${it.plus}</span>` : ''}</div>`;
+  return `<div class="cell ${cls || ''}" data-act="${act}" data-i="${i}" data-tip="${act}:${i}" style="--rc:${itemColor(it)}"><canvas width="44" height="44" data-icon="${act}:${i}"></canvas>${it.n > 1 ? `<span class="n">${it.n}</span>` : ''}${it.kind === 'gear' && it.sockets ? `<span class="sock">${'◆'.repeat(it.runes.length)}${'◇'.repeat(it.sockets - it.runes.length)}</span>` : ''}${it.setId ? `<span class="pl" style="left:2px;right:auto;color:${itemColor(it)}">SET</span>` : ''}${it.plus ? `<span class="pl">+${it.plus}</span>` : ''}</div>`;
 }
 function paintIcons() { document.querySelectorAll('canvas[data-icon]').forEach(c => { const it = lookup(c.dataset.icon); if (!it) return; const x = c.getContext('2d'); x.clearRect(0, 0, 44, 44); if (drawItemSheet(x, it, 22, 22, 44)) return; if (it.kind === 'gear') gearIcon(x, it, 22, 22, 26); else if (it.kind === 'rune') runeGlyph(x, +it.id.slice(1), 22, 22, 13); else if (it.kind === 'potion') { x.save(); x.scale(1.8, 1.8); drawDropIcon(x, it, 12, 18); x.restore(); } else { x.fillStyle = MATS[it.id].icon; x.beginPath(); x.moveTo(10, 30); x.lineTo(16, 12); x.lineTo(30, 10); x.lineTo(34, 28); x.lineTo(22, 34); x.fill(); x.strokeStyle = 'rgba(0,0,0,.6)'; x.stroke(); } }); }
 function lookup(key) { const [a, i] = key.split(':'); const p = G.p;
@@ -300,8 +310,15 @@ const PANELS = {
   help() { return `<div class="row"><div class="col"><h3>ควบคุม</h3><div class="kv"><span>คลิกซ้าย</span><b>เดิน / โจมตี / คุย NPC / เก็บสมุนไพร</b><span>คลิกขวา</span><b>ใช้สกิลช่อง 1 ที่ตำแหน่งเมาส์ (ขณะเล็ง = ยกเลิก)</b><span>WASD / ลูกศร</span><b>เดิน</b><span>1–0, -, =</span><b>เลือกสกิล → โหมดเล็ง (เล็งพื้น/ทิศทาง/เส้นตรง/วงรัศมี/ล็อกเป้า) แล้วคลิกซ้ายยืนยัน · Shift+ปุ่ม = ร่ายทันทีที่เมาส์</b><span>Q / E / R</span><b>ยาแดง / ยาฟ้า / ยาม่วง</b><span>F</span><b>กินสมุนไพร / คุย / เก็บของใกล้ตัว</b><span>I</span><b>กระเป๋า</b><span>C</span><b>สเตตัส</b><span>K</span><b>สกิล</b><span>J</span><b>ภารกิจ</b><span>T</span><b>เปิด/ปิดออโต้</b><span>P</span><b>ตั้งค่าออโต้ (รวมวงล่า)</b><span>Enter</span><b>แชตออนไลน์</b><span>Esc</span><b>ปิดหน้าต่าง</b></div></div>
     <div class="col"><h3>ระบบ</h3><p>เลเวลสูงสุด 50 · ได้ 5 แต้มสเตตัสและ 1 แต้มสกิลต่อเลเวล · เลเวล 10 เลือกอาชีพ · เลเวล 25 และ 40 ได้สกิลสุ่ม</p><p>สกุลเงิน: <span class="gold">ทอง</span> ใช้ซื้อขายและจ้างช่าง · <span class="soul">เศษวิญญาณ</span> ได้จากมอนสุดยอด บอส และการแยกชิ้น ใช้ถอดรูนและสุ่มสกิล</p><p>รูน 20 ชนิด ใส่ในอุปกรณ์ที่มีรู ใส่ครบตามลำดับจะได้คำรูน</p><p>ออนไลน์: ผู้เล่นที่เปิดหน้านี้พร้อมกันจะเห็นกันและแชตกันได้</p></div></div>`; },
 };
-function skillDesc(sk, lv) { const m = (sk.m + sk.ml * (lv - 1)); const t = { melee: 'ฟันระยะประชิด ' + (sk.hits || 1) + ' ครั้ง', proj: 'ยิงกระสุน' + (sk.pierce ? ' ทะลุ ' + sk.pierce + ' ตัว' : ''), multi: 'ยิง ' + sk.n + ' ทิศ', aoe: 'โจมตีวงกว้างรัศมี ' + sk.r, nova: 'ระเบิดรอบตัวรัศมี ' + sk.r, buff: 'บัฟ ' + bonusText(Object.fromEntries(Object.entries(sk.buff || {}).map(([k, v]) => [k, v + (sk.bl || 0) * (lv - 1)]))) + ' ' + sk.dur + 'ว', heal: 'ฟื้น HP ' + Math.round(m * 100) + '%', dash: 'พุ่งไปที่เมาส์' }[sk.t];
-  return t + (sk.t !== 'buff' && sk.t !== 'heal' && sk.m ? ' · ' + Math.round(m * 100) + '% พลัง' : '') + (sk.slow ? ' · ทำให้ช้า' : '') + (sk.dot ? ' · พิษต่อเนื่อง' : '') + (tgMode(sk) !== 'self' ? ' · เล็ง: ' + TG_LABEL[tgMode(sk)] : ''); }
+function skillDesc(sk, lv) {
+  if (sk.t === 'passive') {
+    const ps = Object.fromEntries(Object.entries(sk.passive || {}).map(([k, v]) => [k, v + (sk.pl || 0) * (lv - 1)]));
+    return 'สกิลติดตัว: ' + bonusText(ps) + (sk.desc ? ' · ' + sk.desc : '');
+  }
+  const m = ((sk.m || 0) + (sk.ml || 0) * (lv - 1));
+  const t = { melee: 'ฟันระยะประชิด ' + (sk.hits || 1) + ' ครั้ง', proj: 'ยิงกระสุน' + (sk.pierce ? ' ทะลุ ' + sk.pierce + ' ตัว' : ''), multi: 'ยิง ' + sk.n + ' ทิศ', aoe: 'โจมตีวงกว้างรัศมี ' + sk.r, nova: 'ระเบิดรอบตัวรัศมี ' + sk.r, buff: 'บัฟ ' + bonusText(Object.fromEntries(Object.entries(sk.buff || {}).map(([k, v]) => [k, v + (sk.bl || 0) * (lv - 1)]))) + ' ' + sk.dur + 'ว', heal: 'ฟื้น HP ' + Math.round(m * 100) + '%', dash: 'พุ่งไปที่เมาส์' }[sk.t] || '';
+  return t + (sk.t !== 'buff' && sk.t !== 'heal' && sk.m ? ' · ' + Math.round(m * 100) + '% พลัง' : '') + (sk.slow ? ' · ทำให้ช้า' : '') + (sk.dot ? ' · พิษต่อเนื่อง' : '') + (sk.stun ? ' · สตัน ' + sk.stun + 'ว' : '') + (sk.weaken ? ' · อ่อนแอ +25%' : '') + (sk.lifesteal ? ' · ดูดเลือด ' + Math.round(sk.lifesteal * 100) + '%' : '') + (sk.pull ? ' · ดูดศัตรูเข้ากลาง' : '') + (sk.healAndDmg ? ' · ฟื้น HP ' + Math.round(sk.healAndDmg * 100) + '%' : '') + (sk.manaHeal ? ' · ฟื้น MP ' + Math.round(sk.manaHeal * 100) + '%' : '') + (sk.immortal ? ' · กันตาย ' + sk.immortal + 'ว' : '') + (tgMode(sk) !== 'self' ? ' · เล็ง: ' + TG_LABEL[tgMode(sk)] : '');
+}
 function smithGear() { const p = G.p; return [...SLOTS.map(s => p.equip[s]).filter(Boolean), ...p.inv.filter(i => i.kind === 'gear')]; }
 const socketCost = it => ({ gold: Math.round(150 + it.lv * it.lv * 3 * (it.sockets + 1)), ore: 3 + it.sockets * 3, core: 1 + it.sockets });
 const plusCost = it => ({ gold: Math.round((80 + it.lv * 25) * (it.plus + 1)), ore: 2 + it.plus * 2, core: it.plus >= 5 ? it.plus - 4 : 0, ch: [1, 1, 1, .9, .8, .7, .6, .5, .4, .3][it.plus] });

@@ -9,7 +9,8 @@ function startFrom(save) {
   ensureAutoConfig(G.p); ST = stats(G.p); $('#start').hidden = true; G.others.clear(); $('#hud').hidden = false; UI.zoneBanner(zoneAt((G.p.x / TILE) | 0, (G.p.y / TILE) | 0) || ZONES[0]);
   if (!save) { setTimeout(() => talkTo(NPCS[0]), 600); note('คุยกับลุงครามเพื่อรับภารกิจแรก (คลิกที่ตัวเขา)', '#ffd84a'); }
   if (G.p.jlv >= CLASS_PICK_LV && G.p.cls === 'novice') UI.chooseClass();
-  else if (G.p.jlv >= SUB_PICK_LV && G.p.cls !== 'novice' && !G.p.sub) UI.chooseSub();
+    if (G.p.sub && SPR.hero && SPR.hero[G.p.sub]) G.p.look = G.p.sub;
+else if (G.p.jlv >= SUB_PICK_LV && G.p.cls !== 'novice' && !G.p.sub) UI.chooseSub();
 }
 function pickClass(c) {
   if (G.p.jlv < CLASS_PICK_LV || G.p.cls !== 'novice' || !CLASSES[c]) return;

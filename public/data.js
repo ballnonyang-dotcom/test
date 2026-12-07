@@ -63,6 +63,146 @@ const MON = {
   abyss_ray: { name: 'กระเบนเงาสมุทร', el: 'water', hp: 1.2, atk: 1.5, spd: 85, range: 200, ranged: true, drops: [['abyss_scale', 'เกล็ดสมุทรลึก', .4], ['glow_fin', 'ครีบเรืองแสง', .22], ['abyssal_pearl', 'ไข่มุกห้วงลึก', .05]] },
 };
 const BOSS_TITLE = { boar: 'ราชาเขี้ยวหัก', moss_golem: 'ผู้พิทักษ์ป่ามอส', mire_oracle: 'แม่หมอใหญ่แห่งหมอก', skeleton: 'แม่ทัพกระดูกสนิม', ember_slime: 'หัวใจเถ้าถ่าน', abyss_ray: 'เงาห้วงลึกโบราณ', ruin_golem: 'โกเลมยักษ์ผู้พิทักษ์ซากโบราณ', abyssal_dragon: 'มังกรแห่งห้วงเหว' };
+
+// ---- สกิลเฉพาะของบอสทุกตัว (Boss Signature Skills · ครบทั้ง 8 บอส) ----
+const BOSS_SKILLS = {
+  boar: [
+    { id: 'tusk_charge', name: 'พุ่งขวิดทำลาย', kind: 'slam', r: 105, mult: 1.55, tele: .85, el: 'earth', color: '#d4a259', fx: 'impacts/ground-slam' },
+    { id: 'quake_stomp', name: 'กระทืบแผ่นดินไหว', kind: 'nova', r: 145, mult: 1.45, tele: .90, el: 'earth', color: '#c48a3a', fx: 'nature/quake' },
+  ],
+  moss_golem: [
+    { id: 'boulder_barrage', name: 'ขว้างหินยักษ์', kind: 'volley', n: 3, spread: .22, spd: 320, mult: 1.15, el: 'earth', color: '#8ab860', shotFx: 'nature/boulder' },
+    { id: 'root_snare',      name: 'รากไม้พันธนาการ', kind: 'pillar', r: 115, mult: 1.55, tele: .85, el: 'earth', color: '#62b84a', fx: 'nature/earth-spike' },
+    { id: 'forest_tremor',   name: 'พสุธากัมปนาท', kind: 'nova', r: 165, mult: 1.60, tele: .95, el: 'earth', color: '#78d45a', fx: 'nature/quake' },
+  ],
+  mire_oracle: [
+    { id: 'venom_ring',    name: 'ห่ากระสุนพิษ', kind: 'ring', n: 8, spd: 280, mult: 1.05, el: 'poison', color: '#7ccf2c', shotFx: 'projectiles/plasma-shot' },
+    { id: 'plague_miasma', name: 'หมอกพิษมรณะ', kind: 'pillar', r: 125, mult: 1.50, tele: .85, el: 'poison', color: '#68e030', fx: 'nature/poison-cloud' },
+    { id: 'hex_sigil',     name: 'วงเวทสาปแช่ง', kind: 'multi_pillar', count: 2, r: 95, mult: 1.40, tele: .85, el: 'shadow', color: '#a860ff', fx: 'shadow/hex-sigil' },
+  ],
+  skeleton: [
+    { id: 'cursed_wave',  name: 'คลื่นดาบกระดูก', kind: 'volley', n: 5, spread: .17, spd: 350, mult: 1.10, el: 'shadow', color: '#b48cff', shotFx: 'shadow/necro-skulls' },
+    { id: 'soul_pillars', name: 'เสาวิญญาณพิพากษา', kind: 'multi_pillar', count: 3, r: 90, mult: 1.45, tele: .85, el: 'shadow', color: '#9a60ff', fx: 'shadow/shadow-tendrils' },
+    { id: 'death_ring',   name: 'วงแหวนแห่งความตาย', kind: 'nova', r: 170, mult: 1.65, tele: .95, el: 'shadow', color: '#c44aff', fx: 'shadow/dark-explosion' },
+  ],
+  ember_slime: [
+    { id: 'magma_meteor', name: 'อุกกาบาตลาวา', kind: 'multi_pillar', count: 3, r: 100, mult: 1.60, tele: .90, el: 'fire', color: '#ff6a1a', fx: 'fire/flame-pillar' },
+    { id: 'inferno_ring', name: 'วงแหวนเพลิงผลาญ', kind: 'nova', r: 165, mult: 1.65, tele: .90, el: 'fire', color: '#ff8a2a', fx: 'fire/fire-ring' },
+    { id: 'ember_spray',  name: 'ฝนลูกไฟ', kind: 'ring', n: 8, spd: 320, mult: 1.10, el: 'fire', color: '#ff5a1a', shotFx: 'fire/fireball' },
+  ],
+  abyss_ray: [
+    { id: 'abyss_geyser', name: 'น้ำพุห้วงลึก', kind: 'multi_pillar', count: 3, r: 95, mult: 1.60, tele: .85, el: 'cold', color: '#4aa8ff', fx: 'water/geyser' },
+    { id: 'tidal_surge',  name: 'คลื่นยักษ์สมุทร', kind: 'volley', n: 5, spread: .18, spd: 370, mult: 1.15, el: 'cold', color: '#5cc8ff', shotFx: 'water/water-orb' },
+    { id: 'maelstrom',    name: 'วังน้ำวนมรณะ', kind: 'nova', r: 180, mult: 1.70, tele: .95, el: 'cold', color: '#3a90ff', fx: 'water/whirlpool' },
+  ],
+  ruin_golem: [
+    { id: 'glacial_smash', name: 'ทุบผลึกน้ำแข็ง', kind: 'slam', r: 135, mult: 1.75, tele: .80, el: 'cold', color: '#5ac8ff', fx: 'ice/frost-nova' },
+    { id: 'icicle_rain',   name: 'ฝนหอกน้ำแข็ง', kind: 'multi_pillar', count: 3, r: 100, mult: 1.55, tele: .85, el: 'cold', color: '#8fd8ff', fx: 'ice/icicle-fall' },
+    { id: 'blizzard_ring', name: 'พายุเยือกแข็ง', kind: 'ring', n: 8, spd: 340, mult: 1.10, el: 'cold', color: '#78d0ff', shotFx: 'ice/ice-lance' },
+  ],
+  abyssal_dragon: [
+    { id: 'abyss_cataclysm', name: 'หายนะห้วงเหว', kind: 'pillar', r: 150, mult: 1.85, tele: .85, el: 'shadow', color: '#c050ff', fx: 'shadow/black-hole' },
+    { id: 'dragon_breath',   name: 'ลมหายใจมังกรเพลิง', kind: 'volley', n: 7, spread: .13, spd: 390, mult: 1.05, el: 'fire', color: '#ff5a20', shotFx: 'fire/fireball' },
+    { id: 'meteor_hell',     name: 'พายุอุกกาบาต', kind: 'multi_pillar', count: 4, r: 105, mult: 1.65, tele: .90, el: 'fire', color: '#ff4020', fx: 'fire/meteor' },
+  ],
+};
+
+// ---- เซ็ตไอเทมบอส 3 สาย (ดรอปจากบอส 10% · สเกลค่าพลังตามเลเวลบอส) ----
+const BOSS_SET_DROP_RATE = 0.10;
+const ITEM_SETS = {
+  set_magic: {
+    id: 'set_magic',
+    name: 'เซ็ตจอมเวทห้วงลึก',
+    en: 'Arcane Abyssal Set',
+    role: 'สายเวท',
+    color: '#a878ff',
+    pieces: {
+      staff:  'คทาห้วงลึกนิรันดร์',
+      helm:   'มงกุฎอาคมโบราณ',
+      armor:  'เสื้อคลุมดาราจักร',
+      gloves: 'ถุงมือร่ายมนตร์',
+      boots:  'รองเท้าก้าวมิติ',
+      amulet: 'สร้อยแก่นเวทมนตร์',
+    },
+    pieceStats(base, lv) {
+      const s = 1 + lv * 0.14;
+      const o = { int: Math.round(3 + lv * 0.45), mp: Math.round(14 + lv * 2.4) };
+      if (base === 'staff') { o.atkP = +(4 + lv * 0.18).toFixed(1); o.fire = Math.round(2 + lv * 0.35); o.cold = Math.round(2 + lv * 0.35); }
+      else if (base === 'amulet') { o.crit = +(1.5 + lv * 0.08).toFixed(1); o.mpCostRed = +(4 + lv * 0.12).toFixed(1); }
+      else { o.def = Math.round(3 + lv * 0.5); o.crit = +(0.8 + lv * 0.05).toFixed(1); }
+      return o;
+    },
+    bonuses(lv) {
+      const L = Math.max(1, lv || 1);
+      return [
+        { need: 2, stats: { int: Math.round(6 + L * 0.6), mp: Math.round(35 + L * 4), atkP: +(8 + L * 0.12).toFixed(1) } },
+        { need: 4, stats: { int: Math.round(10 + L * 0.9), crit: +(6 + L * 0.14).toFixed(1), mpCostRed: +(10 + L * 0.15).toFixed(1) } },
+        { need: 6, stats: { int: Math.round(16 + L * 1.2), atkP: +(18 + L * 0.22).toFixed(1), elemBonus: +(15 + L * 0.25).toFixed(1) } },
+      ];
+    },
+  },
+  set_phys: {
+    id: 'set_phys',
+    name: 'เซ็ตจักรพรรดิสงคราม',
+    en: 'Warlord Sovereign Set',
+    role: 'สายกายภาพ',
+    color: '#ff6e4a',
+    pieces: {
+      sword:  'ดาบจักรพรรดิสงคราม',
+      shield: 'โล่ปราการราชันย์',
+      helm:   'หมวกเกราะจอมทัพ',
+      armor:  'เกราะแผ่นราชันย์',
+      gloves: 'ถุงมือเหล็กกล้า',
+      belt:   'เข็มขัดโลหิตศึก',
+    },
+    pieceStats(base, lv) {
+      const o = { str: Math.round(3 + lv * 0.45), vit: Math.round(2 + lv * 0.32), hp: Math.round(20 + lv * 3.8) };
+      if (base === 'sword') { o.atkP = +(5 + lv * 0.20).toFixed(1); o.leech = +(1.0 + lv * 0.05).toFixed(1); }
+      else if (base === 'shield' || base === 'armor') { o.def = Math.round(6 + lv * 0.9); o.dmgRed = +(2 + lv * 0.08).toFixed(1); }
+      else { o.crit = +(1.0 + lv * 0.06).toFixed(1); }
+      return o;
+    },
+    bonuses(lv) {
+      const L = Math.max(1, lv || 1);
+      return [
+        { need: 2, stats: { str: Math.round(6 + L * 0.6), vit: Math.round(5 + L * 0.45), atkP: +(10 + L * 0.14).toFixed(1) } },
+        { need: 4, stats: { hp: Math.round(90 + L * 10), def: Math.round(18 + L * 1.6), leech: +(2.5 + L * 0.06).toFixed(1) } },
+        { need: 6, stats: { str: Math.round(16 + L * 1.2), atkP: +(20 + L * 0.25).toFixed(1), dmgRed: +(12 + L * 0.12).toFixed(1) } },
+      ];
+    },
+  },
+  set_aspd: {
+    id: 'set_aspd',
+    name: 'เซ็ตวายุสังหาร',
+    en: 'Tempest Phantom Set',
+    role: 'สายตีไว',
+    color: '#46eab8',
+    pieces: {
+      bow:    'ธนูวายุสังหาร',
+      helm:   'หน้ากากเงาวายุ',
+      armor:  'เกราะเบาห้วงลม',
+      gloves: 'ถุงมือว่องไว',
+      boots:  'รองเท้าสายลม',
+      ring:   'แหวนคมพายุ',
+    },
+    pieceStats(base, lv) {
+      const o = { agi: Math.round(3 + lv * 0.45), dex: Math.round(2 + lv * 0.35), aspd: +(4 + lv * 0.25).toFixed(1) };
+      if (base === 'bow') { o.crit = +(2.0 + lv * 0.08).toFixed(1); o.atkP = +(4 + lv * 0.16).toFixed(1); }
+      else if (base === 'boots' || base === 'ring') { o.speed = +(3 + lv * 0.12).toFixed(1); o.dodge = +(1.5 + lv * 0.07).toFixed(1); }
+      else { o.crit = +(1.2 + lv * 0.06).toFixed(1); }
+      return o;
+    },
+    bonuses(lv) {
+      const L = Math.max(1, lv || 1);
+      return [
+        { need: 2, stats: { agi: Math.round(6 + L * 0.6), dex: Math.round(5 + L * 0.45), aspd: +(12 + L * 0.25).toFixed(1) } },
+        { need: 4, stats: { speed: +(10 + L * 0.15).toFixed(1), crit: +(8 + L * 0.14).toFixed(1), dodge: +(7 + L * 0.10).toFixed(1) } },
+        { need: 6, stats: { agi: Math.round(16 + L * 1.2), aspd: +(26 + L * 0.40).toFixed(1), atkP: +(16 + L * 0.20).toFixed(1) } },
+      ];
+    },
+  },
+};
+
 // ประตูมิติ (หน่วยไทล์) — คู่ทางเข้า/ทางออกของดันเจี้ยน
 const PORTALS = [
   { name: 'ประตูซากวิหาร', x: 12, y: 45.5, to: [17, 29], lv: 28, color: '#5ab8ff' },

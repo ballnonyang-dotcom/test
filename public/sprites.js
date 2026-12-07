@@ -15,8 +15,9 @@ const SPR = { hero: {}, mon: {}, beast: {}, fx: {}, fxm: null, icons: null };
 const ready = i => i && i.complete && i.naturalWidth > 0;
 function img(src) { const i = new Image(); i.src = src; return i; }
 function initSprites() {
-  for (const l of ['novice', 'mage', 'ranger', 'knight', 'keeper', 'mechanic', 'trader']) SPR.hero[l] = img('gfx/hero_' + l + '.png');
-  SPR.hero.acolyte = SPR.hero.mage; // นักบวช: ยังไม่มีสไปรต์เฉพาะ ใช้ร่างเดียวกับจอมเวทชั่วคราว
+  for (const l of ['novice', 'mage', 'ranger', 'knight', 'acolyte', 'keeper', 'mechanic', 'trader',
+    'berserker', 'guardian', 'weaponmaster', 'shadow', 'poison', 'duelist',
+    'elemental', 'necromancer', 'arcane', 'holy', 'darkpriest', 'support']) SPR.hero[l] = img('gfx/hero_' + l + '.png');
   for (const t of ['slime', 'goblin', 'boar', 'skeleton', 'spider', 'moss_golem', 'ember_slime', 'moonfang_wolf', 'mire_oracle', 'scrap_beetle', 'abyss_ray']) { SPR.mon['mon_' + t] = img('gfx/mon_' + t + '.png'); SPR.mon['boss_' + t] = img('gfx/boss_' + t + '.png'); }
   for (const b in BEAST) SPR.beast[b] = img('gfx/beast_' + b + '.png');
   SPR.icons = img('gfx/icons.png');
@@ -143,7 +144,7 @@ function drawProjSheet(b) {
 }
 // ไอคอนสกิลจาก Godot
 function drawSkillIconSheet(c, sk, x, y, s) {
-  if (!ready(SPR.icons)) return false; const r = ICON_SHAPES.indexOf(sk.t), col = ICON_ELS.indexOf(sk.el);
+  if (!ready(SPR.icons)) return false; const shape = sk.t === 'passive' ? 'buff' : sk.t; const r = ICON_SHAPES.indexOf(shape), col = ICON_ELS.indexOf(sk.el);
   if (r < 0 || col < 0) return false; const iw = SPR.icons.naturalWidth / 10, ih = SPR.icons.naturalHeight / 8; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(SPR.icons, col * iw, r * ih, iw, ih, x, y, s, s); return true;
 }
 // ประตูมิติ

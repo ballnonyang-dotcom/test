@@ -1,6 +1,6 @@
 // ===== Phase 5 · HUD กรอบดำ-ทอง =====
 // กรอบ/ลวดลายทุกชิ้นอบเป็นภาพแคชตามขนาด · ส่วนที่ขยับ (ของเหลวในลูกแก้ว คูลดาวน์ แถบเลือด) วาดสดทุกเฟรม
-const HUD = { slot: [], mmZoom: 1, mmZooms: [1, 2.2, 4.5], lastPos: null, dirA: -Math.PI / 2 };
+const HUD = { slot: [], mmZoom: 1, mmZooms: [1.0, 2.4, 4.2], lastPos: null, dirA: -Math.PI / 2 };
 const GOLD = ['#fff0b0', '#e8c25a', '#b8862a', '#6a4a18', '#2a1a08'];
 
 // ---------- กรอบทองแบบอบแคช ----------
@@ -162,47 +162,126 @@ function drawHUD() {
   drawPartyHud(); drawMinimap(); drawQuestTracker();
 }
 
-// ---------- มินิแมพ (กรอบทอง เข็มทิศ ซูม สัญลักษณ์) ----------
+// ---------- มินิแมพกราฟิกพิกเซลโลคอล (Local Pixel Minimap · แสดงตำแหน่งผู้เล่นปัจจุบันแบบเรียลไทม์) ----------
 let _mmBase = null;
+const MM_PAL = {
+  town:   [98, 92, 82],
+  field:  [68, 96, 56],
+  forest: [38, 72, 46],
+  swamp:  [44, 74, 58],
+  grave:  [62, 58, 78],
+  ash:    [78, 44, 34],
+  abyss:  [34, 58, 92],
+  ruin:   [68, 56, 94],
+  chasm:  [58, 28, 66],
+  void:   [14, 12, 20],
+};
 function minimapBase() {
-  if (_mmBase) return _mmBase; const c = mkCanvas(MW, MH), g = c.getContext('2d'), id = g.createImageData(MW, MH), d = id.data;
-  for (let i = 0; i < MW * MH; i++) { const w = MAP.wat[i]; let col;
-    if (w === 2) col = [6, 5, 10]; else if (MAP.wall && MAP.wall[i]) col = MAP.wall[i] === 1 ? [115, 110, 126] : [80, 84, 96]; else if (MAP.bridge && MAP.bridge[i]) col = MAP.bridge[i] === 2 ? [150, 96, 84] : [178, 166, 144]; else if (w === 1) col = MAP.g[i] === 'swamp' ? [30, 60, 44] : [26, 64, 110]; else if (w === 3) col = [200, 70, 20]; else if (MAP.plaza && MAP.plaza[i]) col = MAP.plaza[i] === 2 ? [112, 118, 148] : [118, 110, 96]; else if (MAP.road[i]) col = [150, 126, 90];
-    else { col = hexRgb((GX[MAP.g[i]] || GX.void).base[2]).map(v => Math.min(255, v * 1.5 + 8)); }
-    const n = (hash2(i, 7) - .5) * 10; d[i * 4] = col[0] + n; d[i * 4 + 1] = col[1] + n; d[i * 4 + 2] = col[2] + n; d[i * 4 + 3] = 255; }
+  if (_mmBase) return _mmBase;
+  const P = 2, bw = MW * P, bh = MH * P; // 320×220 พิกเซลอาร์ตคมชัด 2×2 ต่อไทล์
+  const c = mkCanvas(bw, bh), g = c.getContext('2d'), id = g.createImageData(bw, bh), d = id.data;
+  const put = (x, y, r, gr, b) => {
+    if (x < 0 || y < 0 || x >= bw || y >= bh) return;
+    const o = (y * bw + x) * 4;
+    d[o] = clamp(r, 0, 255); d[o + 1] = clamp(gr, 0, 255); d[o + 2] = clamp(b, 0, 255); d[o + 3] = 255;
+  };
+  for (let ty = 0; ty < MH; ty++) {
+    for (let tx = 0; tx < MW; tx++) {
+      const i = ty * MW + tx, w = MAP.wat[i];
+      let col;
+      if (w === 2) col = [10, 9, 16];
+      else if (MAP.wall && MAP.wall[i]) col = MAP.wall[i] === 1 ? [136, 132, 152] : [96, 102, 118];
+      else if (MAP.bridge && MAP.bridge[i]) col = MAP.bridge[i] === 2 ? [174, 108, 88] : [200, 184, 154];
+      else if (w === 1) col = MAP.g[i] === 'swamp' ? [34, 78, 56] : [30, 82, 142];
+      else if (w === 3) col = [235, 92, 26];
+      else if (MAP.plaza && MAP.plaza[i]) col = MAP.plaza[i] === 2 ? [134, 142, 178] : [142, 132, 114];
+      else if (MAP.road[i]) col = [174, 146, 104];
+      else col = MM_PAL[MAP.g[i]] || MM_PAL.void;
+      const n = ((hash2(tx * 7 + ty, ty * 13 + tx) - .5) * 14) | 0;
+      const isWall = !!(MAP.wall && MAP.wall[i]);
+      for (let py = 0; py < P; py++) {
+        for (let px = 0; px < P; px++) {
+          let dr = n, dg = n, db = n;
+          if (isWall) { const hi = py === 0 ? 22 : -18; dr += hi; dg += hi; db += hi; }
+          else if (w === 3 && ((tx + ty + px) % 2 === 0)) { dr += 20; dg += 18; }
+          else if (w === 1 && ((tx + px) % 3 === 0) && py === 0) { dr += 12; dg += 18; db += 24; }
+          put(tx * P + px, ty * P + py, col[0] + dr, col[1] + dg, col[2] + db);
+        }
+      }
+    }
+  }
   g.putImageData(id, 0, 0);
-  for (const dc of MAP.deco) if (dc.k === 'tree' || dc.k === 'pine') { g.fillStyle = 'rgba(10,30,20,.8)'; g.fillRect(dc.x / TILE | 0, dc.y / TILE | 0, 1, 1); }
+  // วาดขอบโซน + ต้นไม้/เสา/บ้านแบบพิกเซลอาร์ต
+  g.strokeStyle = 'rgba(232,194,90,0.22)'; g.lineWidth = 1;
+  for (const z of ZONES) g.strokeRect(z.x * P + .5, z.y * P + .5, z.w * P - 1, z.h * P - 1);
+  for (const dc of MAP.deco) {
+    const px = Math.floor((dc.x / TILE) * P), py = Math.floor((dc.y / TILE) * P);
+    if (dc.k === 'tree' || dc.k === 'pine') { g.fillStyle = '#183c24'; g.fillRect(px, py, 2, 2); g.fillStyle = '#2d6a3c'; g.fillRect(px, py, 1, 1); }
+    else if (dc.k === 'house' || dc.k === 'tower') { g.fillStyle = '#6c5848'; g.fillRect(px - 1, py - 1, 3, 3); g.fillStyle = '#d4b478'; g.fillRect(px, py, 1, 1); }
+    else if (dc.k === 'rock' || dc.k === 'pillar') { g.fillStyle = '#707484'; g.fillRect(px, py, 2, 2); }
+  }
   return (_mmBase = c);
 }
 function mmFrame(s) { return cached('mm' + s, s + 28, s + 40, (g) => { goldBorder(g, 8, 14, s + 12, s + 12, 4); g.clearRect(14, 20, s, s);
-  // เข็มทิศ N ด้านบน
   g.fillStyle = '#0a0705'; g.beginPath(); g.arc((s + 28) / 2, 14, 12, 0, 7); g.fill(); g.strokeStyle = GOLD[1]; g.lineWidth = 2; g.stroke(); g.font = 'bold 13px "Cinzel", serif'; g.textAlign = 'center'; g.fillStyle = GOLD[0]; g.fillText('N', (s + 28) / 2, 19);
   for (const [x, y] of [[8, 14], [s + 20, 14], [8, s + 26], [s + 20, s + 26]]) gem(g, x, y, 4, '#b46bff'); }); }
 function drawSkull(x, y, s, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y - s * .2, s * .55, 0, 7); ctx.fill(); ctx.fillRect(x - s * .3, y, s * .6, s * .4); ctx.fillStyle = '#000'; ctx.fillRect(x - s * .3, y - s * .3, s * .22, s * .22); ctx.fillRect(x + s * .08, y - s * .3, s * .22, s * .22); }
 function drawMinimap() {
   const S = 180, fx = W - S - 26, fy = 6, mx = fx + 14, my = fy + 20, p = G.p, z = HUD.mmZooms[HUD.mmZoom];
-  // ทิศทางผู้เล่นจากการเคลื่อนที่จริง
   if (HUD.lastPos) { const dx = p.x - HUD.lastPos.x, dy = p.y - HUD.lastPos.y; if (dx * dx + dy * dy > 1) HUD.dirA = Math.atan2(dy, dx); } HUD.lastPos = { x: p.x, y: p.y };
-  const base = minimapBase(), sc = S / Math.max(MW, MH) * z, vw = S / sc, vh = S / sc; // ช่องต่อพิกเซล
-  const ox = vw >= MW ? -(vw - MW) / 2 : clamp(p.x / TILE - vw / 2, 0, MW - vw), oy = vh >= MH ? -(vh - MH) / 2 : clamp(p.y / TILE - vh / 2, 0, MH - vh);
-  const P2 = (wx, wy) => [mx + (wx / TILE - ox) * sc, my + (wy / TILE - oy) * sc];
-  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, S, S); ctx.clip(); ctx.fillStyle = '#05040a'; ctx.fillRect(mx, my, S, S); ctx.imageSmoothingEnabled = false;
-  if (SPR.worldMap && ready(SPR.worldMap)) { ctx.imageSmoothingEnabled = true; ctx.drawImage(SPR.worldMap, mx - ox * sc, my - oy * sc, MW * sc, MH * sc); ctx.imageSmoothingEnabled = false; } else { ctx.drawImage(base, mx - ox * sc, my - oy * sc, MW * sc, MH * sc); }
-  const q = curQuest(); if (q) { const Z = ZONES[q.zone], [a, b] = P2(Z.x * TILE, Z.y * TILE); ctx.strokeStyle = '#ffd84a'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.strokeRect(a, b, Z.w * sc, Z.h * sc); ctx.setLineDash([]);
-    const [qx, qy] = P2((Z.x + Z.w / 2) * TILE, (Z.y + Z.h / 2) * TILE); ctx.fillStyle = '#ffd84a'; ctx.font = 'bold 13px Pridi'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('!', qx, qy + 5); ctx.fillText('!', qx, qy + 5); }
-  for (const pt of PORTALS) { const [a, b] = P2(pt.x * TILE, pt.y * TILE); ctx.fillStyle = pt.color || '#9a5cff'; ctx.beginPath(); ctx.moveTo(a, b - 4); ctx.lineTo(a + 3, b); ctx.lineTo(a, b + 4); ctx.lineTo(a - 3, b); ctx.fill(); }
-  for (const n of NPCS) { const [a, b] = P2(n.tx * TILE, n.ty * TILE); ctx.fillStyle = '#ffe08a'; ctx.fillRect(a - 1.5, b - 1.5, 3, 3); }
-  if (z > 1) for (const m of G.mons) if (m.alive && !m.boss) { const [a, b] = P2(m.x, m.y); ctx.fillStyle = m.elite ? '#7aa8ff' : '#d03a2a'; ctx.fillRect(a - 1, b - 1, 2, 2); }
-  for (const m of G.mons) if (m.alive && m.boss) { const [a, b] = P2(m.x, m.y); drawSkull(a, b, 7, '#ff5a4a'); }
-  for (const [, o] of G.others) { const [a, b] = P2(o.x, o.y); ctx.fillStyle = o.party ? '#5aff8a' : '#5ab8ff'; ctx.beginPath(); ctx.arc(a, b, 2.5, 0, 7); ctx.fill(); }
-  const [pa, pb] = P2(p.x, p.y); ctx.save(); ctx.translate(pa, pb); ctx.rotate(HUD.dirA + Math.PI / 2); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(0, 2.5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+  const base = minimapBase(), sc = S / Math.max(MW, MH) * z, vw = S / sc, vh = S / sc;
+  const ptx = p.x / TILE, pty = p.y / TILE;
+  const ox = vw >= MW ? -(vw - MW) / 2 : clamp(ptx - vw / 2, 0, MW - vw);
+  const oy = vh >= MH ? -(vh - MH) / 2 : clamp(pty - vh / 2, 0, MH - vh);
+  const P2 = (wx, wy) => [Math.round(mx + (wx / TILE - ox) * sc), Math.round(my + (wy / TILE - oy) * sc)];
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, S, S); ctx.clip(); ctx.fillStyle = '#07060d'; ctx.fillRect(mx, my, S, S);
+  // วาดแผนที่พิกเซลโลคอลแบบคมชัด (ไม่ใช้ world_map.jpg เบลอ)
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(base, Math.round(mx - ox * sc), Math.round(my - oy * sc), Math.round(MW * sc), Math.round(MH * sc));
+  // ตารางเรดาร์พิกเซลจางๆ
+  ctx.strokeStyle = 'rgba(255,230,170,0.06)'; ctx.lineWidth = 1;
+  const step = Math.max(18, Math.round(16 * sc));
+  for (let gx = mx + (step - (Math.round(ox * sc) % step + step) % step); gx < mx + S; gx += step) { ctx.beginPath(); ctx.moveTo(gx + .5, my); ctx.lineTo(gx + .5, my + S); ctx.stroke(); }
+  for (let gy = my + (step - (Math.round(oy * sc) % step + step) % step); gy < my + S; gy += step) { ctx.beginPath(); ctx.moveTo(mx, gy + .5); ctx.lineTo(mx + S, gy + .5); ctx.stroke(); }
+  // กรอบเควสต์ปัจจุบัน
+  const q = curQuest(); if (q) { const Z = ZONES[q.zone], [a, b] = P2(Z.x * TILE, Z.y * TILE); ctx.strokeStyle = '#ffd84a'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.strokeRect(a + .5, b + .5, Math.round(Z.w * sc), Math.round(Z.h * sc)); ctx.setLineDash([]);
+    const [qx, qy] = P2((Z.x + Z.w / 2) * TILE, (Z.y + Z.h / 2) * TILE); ctx.fillStyle = '#ffd84a'; ctx.font = 'bold 12px Pridi'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('!', qx, qy + 4); ctx.fillText('!', qx, qy + 4); }
+  // ประตูมิติ (พิกเซลข้าวหลามตัด)
+  for (const pt of PORTALS) { const [a, b] = P2(pt.x * TILE, pt.y * TILE); ctx.fillStyle = '#000'; ctx.fillRect(a - 3, b - 3, 6, 6); ctx.fillStyle = pt.color || '#9a5cff'; ctx.fillRect(a - 2, b - 2, 4, 4); ctx.fillStyle = '#fff'; ctx.fillRect(a - 1, b - 1, 2, 2); }
+  // NPC (จุดทองพิกเซล)
+  for (const n of NPCS) { const [a, b] = P2(n.tx * TILE, n.ty * TILE); ctx.fillStyle = '#000'; ctx.fillRect(a - 3, b - 3, 6, 6); ctx.fillStyle = '#ffe06a'; ctx.fillRect(a - 2, b - 2, 4, 4); }
+  // จุดหมายที่กำลังเดินไป
+  if (G.moveTo) { const [tx2, ty2] = P2(G.moveTo.x, G.moveTo.y); ctx.fillStyle = 'rgba(255,220,100,0.85)'; ctx.fillRect(tx2 - 3, ty2, 7, 1); ctx.fillRect(tx2, ty2 - 3, 1, 7); }
+  // มอนสเตอร์ (จุดพิกเซลแดง / อีลีทฟ้า)
+  if (z > 1.1) for (const m of G.mons) if (m.alive && !m.boss) { const [a, b] = P2(m.x, m.y); ctx.fillStyle = m.elite ? '#72b0ff' : '#e03e2d'; ctx.fillRect(a - 1, b - 1, 3, 3); }
+  // บอส (หัวกะโหลก + วงกระพริบแดง)
+  for (const m of G.mons) if (m.alive && m.boss) { const [a, b] = P2(m.x, m.y); ctx.strokeStyle = `rgba(255,70,50,${0.4 + Math.sin(G.t * 5) * 0.35})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(a, b, 6 + Math.sin(G.t * 4) * 1.5, 0, 7); ctx.stroke(); drawSkull(a, b, 7, '#ff5a4a'); }
+  // ผู้เล่นคนอื่น
+  for (const [, o] of G.others) { const [a, b] = P2(o.x, o.y); ctx.fillStyle = '#000'; ctx.fillRect(a - 2, b - 2, 5, 5); ctx.fillStyle = o.party ? '#5aff8a' : '#5ab8ff'; ctx.fillRect(a - 1, b - 1, 3, 3); }
+  // ตำแหน่งผู้เล่นปัจจุบัน (วงเรดาร์กระพริบ + ลูกศรพิกเซลคมชัด)
+  const [pa, pb] = P2(p.x, p.y);
+  const pulse = (G.t * 1.8) % 1;
+  ctx.strokeStyle = `rgba(120,235,255,${(1 - pulse) * 0.85})`; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(pa, pb, 5 + pulse * 10, 0, 7); ctx.stroke();
+  ctx.save(); ctx.translate(pa, pb); ctx.rotate(HUD.dirA + Math.PI / 2);
+  ctx.fillStyle = '#7afff4'; ctx.strokeStyle = '#05040a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5, 5); ctx.lineTo(0, 2); ctx.lineTo(-5, 5); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(-1, -2, 2, 3);
+  ctx.restore();
+  // ป้ายพิกัดมุมซ้ายบนในมินิแมพ
+  ctx.fillStyle = 'rgba(6,5,10,0.78)'; ctx.fillRect(mx + 4, my + 4, 88, 15);
+  ctx.strokeStyle = 'rgba(184,134,42,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(mx + 4.5, my + 4.5, 87, 14);
+  ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#9ef6ff';
+  ctx.fillText('X:' + String(ptx | 0).padStart(3, '0') + ' Y:' + String(pty | 0).padStart(3, '0'), mx + 8, my + 15);
+  ctx.fillStyle = 'rgba(6,5,10,0.78)'; ctx.fillRect(mx + S - 36, my + 4, 32, 15);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#f2d24b'; ctx.fillText('×' + z.toFixed(1), mx + S - 20, my + 15);
   ctx.restore();
   ctx.drawImage(mmFrame(S), fx, fy);
   // ปุ่มซูม
   for (const [k, yy, t] of [['mm+', my + S - 50, '+'], ['mm-', my + S - 24, '−']]) { const bx = mx + S - 24; ctx.fillStyle = 'rgba(8,6,4,.85)'; ctx.fillRect(bx, yy, 20, 20); ctx.strokeStyle = GOLD[2]; ctx.lineWidth = 1; ctx.strokeRect(bx + .5, yy + .5, 19, 19); label(t, bx + 10, yy + 15, GOLD[0], 'bold 15px Pridi'); HUD_R.push({ x: bx, y: yy, w: 20, h: 20, k }); }
   // ชื่อโซน
-  if (G.zone) { const t = G.zone.name + (G.zone.safe ? '' : '  ·  Lv ' + G.zone.lv[0] + '–' + G.zone.lv[1]); ctx.font = '13px "Cinzel", Pridi, serif'; const w = Math.min(S + 20, ctx.measureText(t).width + 24);
-    ctx.drawImage(panelFrame(Math.ceil(w), 22, { a: .85 }), fx + (S + 28 - w) / 2, my + S + 8); label(t, fx + (S + 28) / 2, my + S + 24, '#e8d4a0', '13px "Cinzel", Pridi, serif'); }
+  if (G.zone) { const t = G.zone.name + (G.zone.safe ? '' : ' · Lv ' + G.zone.lv[0] + '–' + G.zone.lv[1]); ctx.font = '12px "Cinzel", Pridi, serif'; const w = Math.min(S + 24, ctx.measureText(t).width + 24);
+    ctx.drawImage(panelFrame(Math.ceil(w), 22, { a: .88 }), fx + (S + 28 - w) / 2, my + S + 8); label(t, fx + (S + 28) / 2, my + S + 24, '#e8d4a0', '12px "Cinzel", Pridi, serif'); }
 }
 function drawQuestTracker() {
   const q = curQuest(); if (!q) return; const w = 222, x = W - w - 14, y = 248, pr = G.p.quest, done = questDone();

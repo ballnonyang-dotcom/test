@@ -26,6 +26,7 @@ function lineLen() { return 360 + ((typeof ST !== 'undefined' && ST.rangeBonus) 
 const AIM = { on: false, id: null, sk: null, mode: null, drag: false };
 AIM.begin = function (id, quick) {
   const p = G.p; if (!p || p.dead) return false; const sk = getSkill(id); if (!sk) return false;
+  if (sk.t === 'passive') { note(sk.name + ' เป็นสกิลติดตัว (ทำงานอัตโนมัติ)', '#ffe07a'); return false; }
   if (!p.skills[id]) { note('ยังไม่ได้เรียนสกิลนี้', '#aaa'); return false; }
   if (AIM.on && AIM.id === id) { if (AIM.mode === 'aoe') return AIM.fire(id, 'aoe'); AIM.cancel(); return false; } // กดซ้ำ: วงรัศมี=ยืนยัน, แบบอื่น=ยกเลิก
   if (p.cds[id] > 0) { note('สกิลยังคูลดาวน์', '#aaa'); return false; }
