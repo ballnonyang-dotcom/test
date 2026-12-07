@@ -121,7 +121,7 @@ function handle(c, m) {
   switch (m.t) {
     case 'st': { // สถานะตัวละคร ~8 ครั้ง/วินาที
       const s = c.st; s.x = num(m.x, 0, 6000); s.y = num(m.y, 0, 4000); s.d = m.d < 0 ? -1 : 1; s.a = str(m.a, 8) || 'idle'; s.k = m.k == null ? null : num(m.k, 0, 1);
-      s.lv = num(m.lv, 1, 50, 1) | 0; s.look = str(m.look, 12); s.cls = str(m.cls, 12); s.hp = num(m.hp, 0, 100) | 0; c.dirty = true; break; }
+      s.lv = num(m.lv, 1, 50, 1) | 0; s.look = str(m.look, 16); s.cls = str(m.cls, 16); s.hp = num(m.hp, 0, 100) | 0; c.dirty = true; break; }
     case 'fx': // เอฟเฟกต์สกิลให้ผู้เล่นอื่นเห็น (รองรับ pixelfx id)
       broadcast({ t: 'fx', id: c.id, k: str(m.k, 40), fx: str(m.fx, 40), dur: num(m.dur, 0, 6, 0), el: str(m.el, 8), x: num(m.x, 0, 6000), y: num(m.y, 0, 4000), s: num(m.s, .2, 3, 1), rot: num(m.rot, -7, 7), flip: m.flip ? 1 : 0 }, c); break;
     case 'pj':
