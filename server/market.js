@@ -90,6 +90,7 @@ module.exports = function createMarket(ctx) {
   // ---------- คำสั่งจากไคลเอนต์ ----------
   function handle(c, m) {
     const now = Date.now();
+    if (c.acc && c.acc.jailed && !c.acc.gm && ['mk_sell', 'mk_buy', 'mk_cancel', 'mk_claim'].includes(m.t)) return err(c, 'คุณถูกคุมขังในคุกไร้กาลเวลา ไม่สามารถแลกเปลี่ยนหรือใช้ตลาดกลางได้', m.ref);
     switch (m.t) {
       case 'mk_browse': {
         if (now - (c.mkT || 0) < 250) return; c.mkT = now;
