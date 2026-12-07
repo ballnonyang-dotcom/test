@@ -1,0 +1,667 @@
+{
+  "map_id": "dark_lighthouse_world_v2",
+  "map_name": "ห้วงประภาคารมืด · Gothic Citadel Overhaul",
+  "coordinate_convention": {
+    "origin": "top_left (0, 0)",
+    "unit": "tiles (1 tile = 32x32 px)",
+    "world_pixels": {
+      "width": 5120,
+      "height": 3520
+    }
+  },
+  "map_size": {
+    "width": 160,
+    "height": 110
+  },
+  "tile_size": {
+    "width": 32,
+    "height": 32
+  },
+  "spawn_points": [
+    {
+      "spawn_id": "town_default",
+      "name": "ลานกลางป้อมปราการมืด",
+      "coordinate": {
+        "x": 21,
+        "y": 55
+      }
+    }
+  ],
+  "safe_zones": [
+    {
+      "zone_id": "zone_000_fortress",
+      "zone_index": 0,
+      "name": "หมู่บ้านประภาคารมืด",
+      "bounds": {
+        "x": 6,
+        "y": 40,
+        "w": 30,
+        "h": 30
+      },
+      "pve_spawning": false
+    }
+  ],
+  "npc_locations": [
+    {
+      "npc_id": "lung_khram",
+      "name": "ลุงคราม",
+      "role": "ผู้เฝ้าประภาคาร · ภารกิจ",
+      "coordinate": {
+        "x": 21,
+        "y": 50
+      }
+    },
+    {
+      "npc_id": "mali",
+      "name": "มะลิ",
+      "role": "ช่างซ่อม · เจาะรู · ใส่รูน",
+      "coordinate": {
+        "x": 27,
+        "y": 56
+      }
+    },
+    {
+      "npc_id": "trader",
+      "name": "นายโชติ",
+      "role": "พ่อค้า · ซื้อขาย",
+      "coordinate": {
+        "x": 15,
+        "y": 58
+      }
+    }
+  ],
+  "zones": [
+    {
+      "id": 0,
+      "name": "หมู่บ้านประภาคารมืด",
+      "x": 6,
+      "y": 40,
+      "w": 30,
+      "h": 30,
+      "lv": [
+        0,
+        0
+      ],
+      "ground": "town",
+      "safe": true
+    },
+    {
+      "id": 1,
+      "name": "ทุ่งหินร้าง",
+      "x": 36,
+      "y": 34,
+      "w": 34,
+      "h": 42,
+      "lv": [
+        1,
+        6
+      ],
+      "ground": "field",
+      "mobs": [
+        "slime",
+        "goblin",
+        "boar"
+      ],
+      "groups": 9,
+      "boss": "boar",
+      "bossPos": [
+        53,
+        55
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ป่ามอสสะอื้น",
+      "x": 36,
+      "y": 3,
+      "w": 76,
+      "h": 31,
+      "lv": [
+        6,
+        14
+      ],
+      "ground": "forest",
+      "mobs": [
+        "moss_golem",
+        "moonfang_wolf",
+        "spider"
+      ],
+      "groups": 9,
+      "boss": "moss_golem",
+      "bossPos": [
+        96,
+        18
+      ]
+    },
+    {
+      "id": 3,
+      "name": "หนองน้ำแม่หมอ",
+      "x": 70,
+      "y": 34,
+      "w": 42,
+      "h": 42,
+      "lv": [
+        14,
+        22
+      ],
+      "ground": "swamp",
+      "mobs": [
+        "mire_oracle",
+        "swamp_treant",
+        "phantom_shroom"
+      ],
+      "groups": 9,
+      "boss": "mire_oracle",
+      "bossPos": [
+        98,
+        54
+      ]
+    },
+    {
+      "id": 4,
+      "name": "สุสานเงาเหล็ก",
+      "x": 36,
+      "y": 76,
+      "w": 76,
+      "h": 31,
+      "lv": [
+        22,
+        30
+      ],
+      "ground": "grave",
+      "mobs": [
+        "skeleton",
+        "undead_knight",
+        "iron_beetle"
+      ],
+      "groups": 9,
+      "boss": "skeleton",
+      "bossPos": [
+        98,
+        92
+      ]
+    },
+    {
+      "id": 5,
+      "name": "ลานเถ้าเพลิง",
+      "x": 112,
+      "y": 3,
+      "w": 45,
+      "h": 50,
+      "lv": [
+        30,
+        40
+      ],
+      "ground": "ash",
+      "mobs": [
+        "ember_slime",
+        "magma_hound",
+        "scrap_beetle"
+      ],
+      "groups": 9,
+      "boss": "ember_slime",
+      "bossPos": [
+        140,
+        24
+      ]
+    },
+    {
+      "id": 6,
+      "name": "ชายฝั่งห้วงลึก",
+      "x": 112,
+      "y": 53,
+      "w": 45,
+      "h": 54,
+      "lv": [
+        40,
+        50
+      ],
+      "ground": "abyss",
+      "mobs": [
+        "abyss_ray",
+        "moonfang_wolf",
+        "undead_knight"
+      ],
+      "groups": 9,
+      "boss": "abyss_ray",
+      "bossPos": [
+        134,
+        86
+      ]
+    },
+    {
+      "id": 7,
+      "name": "ซากวิหารผู้พิทักษ์",
+      "x": 3,
+      "y": 4,
+      "w": 28,
+      "h": 30,
+      "lv": [
+        30,
+        36
+      ],
+      "ground": "ruin",
+      "mobs": [
+        "undead_knight",
+        "iron_beetle"
+      ],
+      "groups": 3,
+      "boss": "ruin_golem",
+      "dungeon": true,
+      "bossPos": [
+        17,
+        16
+      ]
+    },
+    {
+      "id": 8,
+      "name": "ห้วงเหวมังกร",
+      "x": 3,
+      "y": 74,
+      "w": 28,
+      "h": 32,
+      "lv": [
+        46,
+        50
+      ],
+      "ground": "chasm",
+      "mobs": [
+        "magma_hound",
+        "phantom_shroom",
+        "undead_knight"
+      ],
+      "groups": 3,
+      "boss": "abyssal_dragon",
+      "dungeon": true,
+      "bossPos": [
+        17,
+        92
+      ]
+    }
+  ],
+  "boss_spawn_points": [
+    {
+      "encounter_id": "boss_zone_1",
+      "zone_id": 1,
+      "boss_type": "boar",
+      "spawn_coordinate": {
+        "x": 53,
+        "y": 55
+      },
+      "respawn_cooldown_seconds": 90
+    },
+    {
+      "encounter_id": "boss_zone_2",
+      "zone_id": 2,
+      "boss_type": "moss_golem",
+      "spawn_coordinate": {
+        "x": 96,
+        "y": 18
+      },
+      "respawn_cooldown_seconds": 90
+    },
+    {
+      "encounter_id": "boss_zone_3",
+      "zone_id": 3,
+      "boss_type": "mire_oracle",
+      "spawn_coordinate": {
+        "x": 98,
+        "y": 54
+      },
+      "respawn_cooldown_seconds": 90
+    },
+    {
+      "encounter_id": "boss_zone_4",
+      "zone_id": 4,
+      "boss_type": "skeleton",
+      "spawn_coordinate": {
+        "x": 98,
+        "y": 92
+      },
+      "respawn_cooldown_seconds": 90
+    },
+    {
+      "encounter_id": "boss_zone_5",
+      "zone_id": 5,
+      "boss_type": "ember_slime",
+      "spawn_coordinate": {
+        "x": 140,
+        "y": 24
+      },
+      "respawn_cooldown_seconds": 90
+    },
+    {
+      "encounter_id": "boss_zone_6",
+      "zone_id": 6,
+      "boss_type": "abyss_ray",
+      "spawn_coordinate": {
+        "x": 134,
+        "y": 86
+      },
+      "respawn_cooldown_seconds": 90
+    },
+    {
+      "encounter_id": "boss_zone_7",
+      "zone_id": 7,
+      "boss_type": "ruin_golem",
+      "spawn_coordinate": {
+        "x": 17,
+        "y": 16
+      },
+      "respawn_cooldown_seconds": 90
+    },
+    {
+      "encounter_id": "boss_zone_8",
+      "zone_id": 8,
+      "boss_type": "abyssal_dragon",
+      "spawn_coordinate": {
+        "x": 17,
+        "y": 92
+      },
+      "respawn_cooldown_seconds": 90
+    }
+  ],
+  "portals": [
+    {
+      "name": "ประตูซากวิหาร",
+      "x": 12,
+      "y": 45.5,
+      "to": [
+        17,
+        29
+      ],
+      "lv": 28,
+      "color": "#5ab8ff"
+    },
+    {
+      "name": "กลับหมู่บ้าน",
+      "x": 17,
+      "y": 31.5,
+      "to": [
+        14.5,
+        46
+      ],
+      "color": "#e8d090"
+    },
+    {
+      "name": "ประตูห้วงเหว",
+      "x": 12,
+      "y": 64.5,
+      "to": [
+        17,
+        79
+      ],
+      "lv": 44,
+      "color": "#c050ff"
+    },
+    {
+      "name": "กลับหมู่บ้าน",
+      "x": 17,
+      "y": 76.5,
+      "to": [
+        14.5,
+        64
+      ],
+      "color": "#e8d090"
+    }
+  ],
+  "bridges": [
+    {
+      "bridge_id": "bridge_fort_rotunda",
+      "bounds": {
+        "x0": 33,
+        "y0": 53,
+        "x1": 39,
+        "y1": 57
+      },
+      "style": "gothic_stone"
+    },
+    {
+      "bridge_id": "bridge_rotunda_forest",
+      "bounds": {
+        "x0": 51,
+        "y0": 32,
+        "x1": 55,
+        "y1": 36
+      },
+      "style": "gothic_stone"
+    },
+    {
+      "bridge_id": "bridge_rotunda_swamp",
+      "bounds": {
+        "x0": 68,
+        "y0": 53,
+        "x1": 72,
+        "y1": 57
+      },
+      "style": "gothic_stone"
+    },
+    {
+      "bridge_id": "bridge_rotunda_grave",
+      "bounds": {
+        "x0": 51,
+        "y0": 74,
+        "x1": 55,
+        "y1": 78
+      },
+      "style": "gothic_stone"
+    },
+    {
+      "bridge_id": "bridge_forest_ash",
+      "bounds": {
+        "x0": 109,
+        "y0": 18,
+        "x1": 114,
+        "y1": 22
+      },
+      "style": "obsidian"
+    },
+    {
+      "bridge_id": "bridge_swamp_abyss",
+      "bounds": {
+        "x0": 109,
+        "y0": 54,
+        "x1": 114,
+        "y1": 58
+      },
+      "style": "gothic_stone"
+    },
+    {
+      "bridge_id": "bridge_grave_abyss",
+      "bounds": {
+        "x0": 109,
+        "y0": 89,
+        "x1": 114,
+        "y1": 93
+      },
+      "style": "gothic_stone"
+    },
+    {
+      "bridge_id": "bridge_ash_abyss",
+      "bounds": {
+        "x0": 129,
+        "y0": 50,
+        "x1": 133,
+        "y1": 55
+      },
+      "style": "obsidian"
+    }
+  ],
+  "navigation_data": {
+    "nodes": [
+      {
+        "id": 0,
+        "x": 21,
+        "y": 55
+      },
+      {
+        "id": 1,
+        "x": 35,
+        "y": 55
+      },
+      {
+        "id": 2,
+        "x": 53,
+        "y": 55
+      },
+      {
+        "id": 3,
+        "x": 53,
+        "y": 34
+      },
+      {
+        "id": 4,
+        "x": 53,
+        "y": 20
+      },
+      {
+        "id": 5,
+        "x": 96,
+        "y": 18
+      },
+      {
+        "id": 6,
+        "x": 112,
+        "y": 20
+      },
+      {
+        "id": 7,
+        "x": 132,
+        "y": 24
+      },
+      {
+        "id": 8,
+        "x": 70,
+        "y": 55
+      },
+      {
+        "id": 9,
+        "x": 96,
+        "y": 55
+      },
+      {
+        "id": 10,
+        "x": 112,
+        "y": 56
+      },
+      {
+        "id": 11,
+        "x": 131,
+        "y": 56
+      },
+      {
+        "id": 12,
+        "x": 131,
+        "y": 88
+      },
+      {
+        "id": 13,
+        "x": 53,
+        "y": 76
+      },
+      {
+        "id": 14,
+        "x": 53,
+        "y": 91
+      },
+      {
+        "id": 15,
+        "x": 98,
+        "y": 91
+      },
+      {
+        "id": 16,
+        "x": 112,
+        "y": 91
+      },
+      {
+        "id": 17,
+        "x": 131,
+        "y": 52
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        8,
+        9
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        10,
+        11
+      ],
+      [
+        11,
+        17
+      ],
+      [
+        17,
+        7
+      ],
+      [
+        11,
+        12
+      ],
+      [
+        2,
+        13
+      ],
+      [
+        13,
+        14
+      ],
+      [
+        14,
+        15
+      ],
+      [
+        15,
+        16
+      ],
+      [
+        16,
+        12
+      ]
+    ]
+  },
+  "spatial_partitioning_recommendation": {
+    "target_concurrent_players": "50-100",
+    "grid_sectors": "4x4 uniform grid (40x28 tiles per sector)",
+    "aoi_radius_tiles": 22
+  }
+}

@@ -99,7 +99,7 @@ button.big { font-size:17px; padding:10px 28px; } input[type=range] { accent-col
 #netst { position:absolute; left:186px; top:82px; font-size:11px; color:#8a7a6a; z-index:4; } #netst[data-on="1"] { color:#7ad87a; } #netst::before { content:"● "; }
 /* หน้าแรก */
 #start { position:absolute; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
-  background:linear-gradient(rgba(6,4,8,.62),rgba(4,3,6,.82)), url('gfx/world_map.jpg') center/cover no-repeat; }
+  background:linear-gradient(rgba(6,4,8,.62),rgba(4,3,6,.82)), url('gfx/title_bg.jpg') center/cover no-repeat; }
 #start h1 { font-family:var(--display); font-weight:700; font-size:64px; margin:0; color:#c8a060; letter-spacing:.04em; text-shadow:0 0 30px #8a2a0a, 0 4px 0 #2a1408; text-wrap:balance; }
 #start .sub { color:#9a8466; letter-spacing:.3em; font-size:14px; margin-top:-6px; }
 #start input { font-family:var(--body); font-size:18px; padding:8px 14px; background:#120e0a; color:var(--ink); border:1px solid #6a5a44; width:280px; text-align:center; }
@@ -164,6 +164,7 @@ button.big { font-size:17px; padding:10px 28px; } input[type=range] { accent-col
 .st-lv { display:flex; flex-direction:column; align-items:center; width:58px; height:44px; justify-content:center; border:2px solid #6a5a44; border-radius:50%/40%; background:radial-gradient(#3a2a1a,#120c08); }
 .st-lv small, .st-sp small, .st-sh small { font-size:10px; color:var(--mut); line-height:1; } .st-lv b { font-family:var(--display); font-size:22px; color:#f2dca0; line-height:1.1; }
 .st-who { flex:1; font-size:14px; } .st-xp { height:6px; background:#0a0806; border:1px solid #3a3228; margin:4px 0 2px; max-width:420px; } .st-xp i { display:block; height:100%; background:linear-gradient(90deg,#8a6a2a,#f2d24b); }
+.st-xp.job i { background:linear-gradient(90deg,#1f6a8a,#7ad8ff); } .st-lv.job { border-color:#3a6a84; background:radial-gradient(#1a3444,#08121a); } .st-lv.job b { color:#9fe4ff; }
 .st-sp, .st-sh { display:flex; flex-direction:column; align-items:center; padding:4px 16px; border:1px solid #3a3228; background:#0c0a08; min-width:96px; }
 .st-sp b, .st-sh b { font-family:var(--display); font-size:22px; line-height:1.1; } .st-sp b { color:var(--mut); }
 .st-sp.has { border-color:var(--gold); box-shadow:0 0 12px rgba(242,210,75,.35); } .st-sp.has b { color:var(--gold); text-shadow:0 0 8px rgba(242,210,75,.6); }
@@ -252,6 +253,96 @@ button.wide { width:100%; font-size:13px; }
 .pform .field input { width:100%; box-sizing:border-box; text-align:left; font-size:16px; padding:8px 12px; }
 .pfoot { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #2e241a; padding-top:10px; font-size:12.5px; color:var(--mut); }
 
+
+/* ===== หน้าต่าง Auto Play ใหม่ + ตารางแพ้ธาตุ ===== */
+.panel.auto-open { width:980px; max-height:630px; }
+.ap-wrap { display:flex; flex-direction:column; gap:10px; }
+.ap-bar { display:flex; align-items:center; gap:12px; padding:8px 12px; background:linear-gradient(#1e1812,#0e0b08); border:1px solid #5a4420; flex-wrap:wrap; }
+.ap-start { min-width:165px; }
+.ap-start.on { background:linear-gradient(#6a1d18,#3a0f0c); border-color:#ff6a5a; color:#ffd8d0; box-shadow:0 0 12px rgba(255,90,74,.28); }
+.ap-status { display:flex; align-items:center; gap:9px; flex:1; min-width:200px; }
+.ap-status b { display:block; font-size:14px; color:#f0dca8; line-height:1.2; }
+.ap-status small { display:block; font-size:12px; color:var(--mut); }
+.ap-dot { width:10px; height:10px; border-radius:50%; background:#5a4f42; flex:none; }
+.ap-dot.on { background:#5aff7a; box-shadow:0 0 10px #5aff7a; }
+.ap-tabs { display:flex; gap:6px; margin-left:auto; }
+.ap-tabs button { padding:6px 12px; font-size:13px; }
+.ap-tabs button.on { background:linear-gradient(#5a4220,#2e2210); border-color:var(--gold); color:#fff2c6; }
+.ap-grid { display:grid; grid-template-columns:1fr 1.15fr; gap:12px; align-items:start; }
+.ap-col { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.ap-card { background:linear-gradient(#171310,#0e0b09); border:1px solid #3c3022; padding:10px 12px; }
+.ap-card h4 { margin:0 0 8px; font-family:var(--display); font-size:14px; color:#e6cc92; letter-spacing:.04em; }
+.ap-modes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.ap-modes .mode { padding:7px 8px; font-size:13px; }
+.ap-modes .mode small { font-size:11px; line-height:1.25; }
+.ap-order { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:10px; }
+.ap-ord { display:flex; flex-direction:column; text-align:left; gap:2px; padding:8px 10px; background:linear-gradient(#241c16,#130f0c); border:1px solid #4a3a28; }
+.ap-ord small { font-size:11px; color:var(--mut); }
+.ap-ord.on { background:linear-gradient(#4c3818,#261b0b); border-color:var(--gold); box-shadow:inset 0 0 12px rgba(242,210,75,.14); }
+.ap-ord.on b { color:#ffe9a0; }
+.ap-sl { display:grid; grid-template-columns:155px 1fr 82px; align-items:center; gap:8px; margin:5px 0; font-size:13px; }
+.ap-sl b { text-align:right; color:#f2d24b; font-variant-numeric:tabular-nums; }
+.ap-sk-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+.ap-sk-head h4 { margin:0; }
+.ap-sk-acts { display:flex; gap:4px; align-items:center; }
+.ap-sk-list { display:flex; flex-direction:column; gap:5px; max-height:178px; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:#6a4a18 transparent; }
+.ap-sk { display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:8px; padding:5px 8px; text-align:left; background:linear-gradient(#211a14,#120e0b); border:1px solid #3c3024; }
+.ap-sk canvas { border:1px solid #5a4830; background:#090706; }
+.ap-sk.on { border-color:#b8862a; background:linear-gradient(#2e2214,#16100a); }
+.ap-sk.off { opacity:.52; }
+.ap-sk.muted { opacity:.38; }
+.ap-sk-info { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ap-sk-info b { font-size:13px; color:#f0e4c8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ap-sk-info b small { color:var(--mut); font-weight:400; margin-left:4px; }
+.ap-sk-sub { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11px; }
+.ap-mp { color:#8fa8ff; }
+.ap-adv { color:#ffd86a; }
+.ap-chk { font-size:11.5px; padding:2px 8px; border-radius:2px; border:1px solid #4a3d2e; background:#14100d; color:var(--mut); }
+.ap-sk.on .ap-chk { border-color:#5a9a4a; background:#163014; color:#8aff8a; font-weight:600; }
+.el-tag { display:inline-flex; align-items:center; gap:3px; padding:0 6px; border-radius:9px; font-size:11px; color:var(--ec); border:1px solid color-mix(in srgb, var(--ec) 55%, #2a2018); background:color-mix(in srgb, var(--ec) 12%, #0c0908); white-space:nowrap; }
+.ap-elem-rules { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.ap-elem-rules .er { padding:8px 10px; background:#14100d; border:1px solid #3c3022; text-align:center; }
+.ap-elem-rules .er b { display:block; font-size:13px; }
+.ap-elem-rules .er span { display:block; font-family:var(--display); font-size:20px; font-weight:700; margin:2px 0; }
+.ap-elem-rules .er small { display:block; font-size:11px; color:var(--mut); }
+.ap-elem-rules .er.weak { border-color:#c89a2a; } .ap-elem-rules .er.weak span { color:#ffe45a; }
+.ap-elem-rules .er.norm span { color:#e8dcc0; }
+.ap-elem-rules .er.same span { color:#c0b8a8; }
+.ap-elem-rules .er.res { border-color:#4a648a; } .ap-elem-rules .er.res span { color:#8ea8cc; }
+.ap-cols { display:grid; grid-template-columns:1fr 1.2fr; gap:12px; align-items:start; }
+.el-tbl td, .el-tbl th { padding:5px 7px; font-size:13px; }
+.ap-mon-list { display:flex; flex-direction:column; gap:4px; max-height:318px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#6a4a18 transparent; }
+.ap-mon-row { display:grid; grid-template-columns:1.1fr auto 1fr; align-items:center; gap:8px; padding:4px 7px; background:#110d0a; border:1px solid #2a221a; font-size:12.5px; }
+.ap-mon-nm { color:#ece0c4; }
+.ap-mon-wk { text-align:right; color:#c8b890; font-size:11.5px; }
+
+
+/* ===== หน้าเข้าเกมใหม่ (สไตล์ PIXELIA × ห้วงประภาคารมืด) ===== */
+#start { display:block; background:#07060d; overflow:hidden; }
+#startCanvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; }
+.st-veil { position:absolute; inset:0; background:linear-gradient(90deg,rgba(5,4,9,.88) 0%,rgba(5,4,9,.55) 55%,rgba(5,4,9,.8) 100%); }
+.st-top { position:absolute; left:0; right:0; top:0; height:54px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; border-bottom:3px solid #000; background:rgba(8,6,10,.9); z-index:2; }
+.st-logo { display:flex; align-items:center; gap:10px; font-family:var(--display); color:#f2d24b; letter-spacing:.12em; } .st-logo small { color:#9a8466; font-size:11px; letter-spacing:.3em; }
+.st-lamp { width:14px; height:14px; background:#ffe9a0; box-shadow:0 0 12px #ffcf5a, 3px 3px 0 #000; }
+.st-live { display:flex; align-items:center; gap:8px; font-size:13px; color:#c8b898; } .st-live b { color:#f2d24b; font-family:var(--display); font-size:16px; }
+.st-live i { width:9px; height:9px; background:#5aff7a; box-shadow:0 0 8px #5aff7a; animation:stBlink 1.2s steps(2) infinite; } @keyframes stBlink { 50% { opacity:.25; } }
+.st-main { position:absolute; left:0; right:0; top:54px; bottom:38px; display:flex; align-items:center; justify-content:center; gap:36px; padding:0 40px; z-index:2; }
+.st-hero { width:430px; display:flex; flex-direction:column; gap:12px; text-align:left; }
+.st-badge { align-self:flex-start; font-size:12px; letter-spacing:.12em; color:#f2d24b; border:2px solid #f2d24b; background:#120e0a; padding:3px 10px; box-shadow:3px 3px 0 #000; }
+#start h1 { font-size:56px; text-align:left; line-height:1.1; }
+#start .sub { text-align:left; margin-top:0; }
+#start .lore { text-align:left; max-width:none; font-size:14.5px; }
+.st-feats { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.st-feats > div { display:flex; align-items:center; gap:12px; padding:8px 12px; background:rgba(18,14,10,.9); border:2px solid #000; border-left:4px solid #b8862a; box-shadow:4px 4px 0 #000; }
+.st-feats b { font-size:22px; width:30px; text-align:center; color:#f2d24b; } .st-feats span { font-size:14px; color:#e8dcc0; display:flex; flex-direction:column; } .st-feats small { color:#9a8a6a; font-size:12px; }
+.portal { width:560px; max-width:none; flex:none; max-height:600px; overflow:auto; box-shadow:6px 6px 0 #000, 0 0 0 1px #000, 0 0 0 5px #0c0907, 0 0 0 6px #6a4a18; }
+.srv-card { min-width:190px; } .pform .field { width:320px; }
+.pform .big { width:320px; padding:12px; font-size:16px; box-shadow:0 4px 0 #000; } .pform .big:active { transform:translateY(3px); box-shadow:0 1px 0 #000; }
+#roster { grid-template-columns:repeat(2,172px); }
+.st-marquee { position:absolute; left:0; right:0; bottom:0; height:38px; background:#f2d24b; border-top:3px solid #000; overflow:hidden; display:flex; align-items:center; z-index:2; }
+.st-track { display:flex; width:max-content; animation:stMarq 26s linear infinite; } .st-track span { margin:0 26px; color:#160c04; font-weight:700; font-size:14px; letter-spacing:.06em; white-space:nowrap; }
+@keyframes stMarq { to { transform:translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .st-track, .st-live i { animation:none; } }
 </style>
 </head>
 <body>
@@ -279,73 +370,72 @@ button.wide { width:100%; font-size:13px; }
   <div id="tip" hidden></div>
   <div id="classPick" class="cp" hidden></div>
   <div id="subPick" class="cp" hidden></div>
-  <button id="subBtn" hidden>★ เลือกสายย่อย (Lv 35)</button>
+  <button id="subBtn" hidden>★ เลือกสายย่อย (Job Lv 35)</button>
   <div id="start">
-    <h1>ห้วงประภาคารมืด</h1>
-    <div class="sub">DARK LIGHTHOUSE ONLINE · SERVER NAVA</div>
-    <div class="portal">
-      <div class="srv-bar">
-        <div>
-          <div class="lbl">เลือกเซิร์ฟเวอร์ (SERVER)</div>
-          <div style="font-size:12px;color:#e8d4a0">เลือกเซิร์ฟเวอร์ที่ต้องการก่อนเข้าสู่เกม</div>
+    <canvas id="startCanvas" aria-hidden="true"></canvas>
+    <div class="st-veil"></div>
+    <header class="st-top">
+      <div class="st-logo"><span class="st-lamp"></span><b>DARK LIGHTHOUSE</b><small>ONLINE</small></div>
+      <div class="st-live"><i></i> ผู้เล่นออนไลน์ <b id="onlineCounter">—</b></div>
+    </header>
+    <div class="st-main">
+      <section class="st-hero">
+        <div class="st-badge">★ SEASON OPEN · เซิร์ฟเวอร์ NAVA</div>
+        <h1>ห้วงประภาคารมืด</h1>
+        <div class="sub">DARK LIGHTHOUSE ONLINE</div>
+        <p class="lore">แสงสุดท้ายของประภาคารกำลังริบหรี่ ลงสำรวจห้วงมืด ปราบบอส สะสมไอเทมหายาก และรวมปาร์ตี้กับเพื่อนผ่านเบราว์เซอร์ ไม่ต้องดาวน์โหลด</p>
+        <div class="st-feats">
+          <div><b>⚔</b><span>สายอาชีพ + สายย่อย<small>สกิลทรี ออโต้เพลย์</small></span></div>
+          <div><b>☠</b><span>บอสโลก<small>ตีร่วมกันทั้งเซิร์ฟเวอร์</small></span></div>
+          <div><b>✦</b><span>ไอเทม & ซ็อกเก็ต<small>ตลาดซื้อขาย</small></span></div>
         </div>
-        <div class="srv-list">
-          <button type="button" class="srv-card on" id="srvNava" data-server="Nava">
-            <span class="sdot" id="srvDot"></span>
-            <span>
-              <span class="sname">Nava</span>
-              <span class="smeta" id="srvStatus">ออนไลน์ · ปกติ</span>
-            </span>
-            <span class="sbadge">หลัก</span>
-          </button>
+      </section>
+      <div class="portal">
+        <div class="srv-bar">
+          <div><div class="lbl">เซิร์ฟเวอร์ (SERVER)</div></div>
+          <div class="srv-list">
+            <button type="button" class="srv-card on" id="srvNava" data-server="Nava">
+              <span class="sdot" id="srvDot"></span>
+              <span><span class="sname">Nava</span><span class="smeta" id="srvStatus">กำลังเชื่อมต่อ…</span></span>
+              <span class="sbadge">หลัก</span>
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div class="ptabs">
-        <button type="button" id="tabReg" class="on">✦ สมัครสมาชิก</button>
-        <button type="button" id="tabLogin">เข้าสู่ระบบ</button>
-        <button type="button" id="tabRoster">เลือกตัวละคร</button>
-      </div>
-
-      <div id="createView">
-        <h2 id="cvTitle">สมัครสมาชิกใหม่ · เซิร์ฟเวอร์ Nava</h2>
-        <div class="pform">
-          <div class="field">
-            <label for="pname">ชื่อตัวละคร / ชื่อบัญชี (2–16 ตัวอักษร)</label>
-            <input id="pname" maxlength="16" placeholder="เช่น NavaHero" aria-label="ชื่อตัวละคร" autocomplete="username">
-          </div>
-          <div class="field">
-            <label for="ppass">รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)</label>
-            <input id="ppass" type="password" maxlength="64" placeholder="ตั้งรหัสผ่าน" aria-label="รหัสผ่าน" autocomplete="current-password">
-          </div>
-          <div class="field" id="pass2Wrap">
-            <label for="ppass2">ยืนยันรหัสผ่าน</label>
-            <input id="ppass2" type="password" maxlength="64" placeholder="พิมพ์รหัสผ่านอีกครั้ง" aria-label="ยืนยันรหัสผ่าน" autocomplete="new-password">
-          </div>
-          <div class="row gap" style="margin-top:6px">
+        <div class="ptabs">
+          <button type="button" id="tabReg" class="on">✦ สมัครสมาชิก</button>
+          <button type="button" id="tabLogin">เข้าสู่ระบบ</button>
+          <button type="button" id="tabRoster">เลือกตัวละคร</button>
+        </div>
+        <div id="createView">
+          <h2 id="cvTitle">สมัครสมาชิกใหม่ · เซิร์ฟเวอร์ Nava</h2>
+          <div class="pform">
+            <div class="field"><label for="pname">ชื่อตัวละคร / ชื่อบัญชี (2–16 ตัวอักษร)</label>
+              <input id="pname" maxlength="16" placeholder="เช่น NavaHero" aria-label="ชื่อตัวละคร" autocomplete="username"></div>
+            <div class="field"><label for="ppass">รหัสผ่าน (อย่างน้อย 4 ตัวอักษร)</label>
+              <input id="ppass" type="password" maxlength="64" placeholder="ตั้งรหัสผ่าน" aria-label="รหัสผ่าน" autocomplete="current-password"></div>
+            <div class="field" id="pass2Wrap"><label for="ppass2">ยืนยันรหัสผ่าน</label>
+              <input id="ppass2" type="password" maxlength="64" placeholder="พิมพ์รหัสผ่านอีกครั้ง" aria-label="ยืนยันรหัสผ่าน" autocomplete="new-password"></div>
             <button id="login" class="big on">สมัครสมาชิก & เข้าเซิร์ฟเวอร์ Nava</button>
           </div>
+          <div class="mut" id="cvHint" style="font-size:12.5px;text-align:center">สมัครสมาชิกเสร็จแล้วจะเข้าสู่เซิร์ฟเวอร์ <b>Nava</b> และบันทึกข้อมูลอัตโนมัติ</div>
         </div>
-        <div class="mut" id="cvHint" style="font-size:12.5px;text-align:center">สมัครสมาชิกเสร็จแล้วจะเข้าสู่เซิร์ฟเวอร์ <b>Nava</b> และบันทึกข้อมูลอัตโนมัติ</div>
-      </div>
-
-      <div id="selView" hidden>
-        <h2>เลือกตัวละคร · เซิร์ฟเวอร์ Nava</h2>
-        <div id="roster"></div>
-        <div class="mut" style="font-size:12.5px">เก็บรายการตัวละครไว้ในเบราว์เซอร์นี้ได้สูงสุด 4 ตัว · เซฟอยู่บนเซิร์ฟเวอร์ Nava</div>
-      </div>
-
-      <div id="loginMsg"></div>
-
-      <div class="pfoot">
-        <span>เซิร์ฟเวอร์ที่เลือก: <b class="gold" id="selSrvText">Nava</b></span>
-        <div class="row gap" style="margin:0">
-          <button id="toLogin" hidden>เข้าสู่ระบบ</button>
-          <button id="back" hidden>กลับ</button>
-          <button id="offline">เล่นออฟไลน์ (ไม่ต้องต่อเซิร์ฟเวอร์)</button>
+        <div id="selView" hidden>
+          <h2>เลือกตัวละคร · เซิร์ฟเวอร์ Nava</h2>
+          <div id="roster"></div>
+          <div class="mut" style="font-size:12.5px">เก็บรายการตัวละครไว้ในเบราว์เซอร์นี้ได้สูงสุด 4 ตัว · เซฟอยู่บนเซิร์ฟเวอร์ Nava</div>
+        </div>
+        <div id="loginMsg"></div>
+        <div class="pfoot">
+          <span>เซิร์ฟเวอร์ที่เลือก: <b class="gold" id="selSrvText">Nava</b></span>
+          <div class="row gap" style="margin:0">
+            <button id="toLogin" hidden>เข้าสู่ระบบ</button>
+            <button id="back" hidden>กลับ</button>
+            <button id="offline">เล่นออฟไลน์ (ไม่ต้องต่อเซิร์ฟเวอร์)</button>
+          </div>
         </div>
       </div>
     </div>
+    <div class="st-marquee"><div class="st-track"><span>★ ลงสำรวจห้วงมืด</span><span>★ ปราบบอส รับของหายาก</span><span>★ เล่นกับเพื่อนผ่านเบราว์เซอร์</span><span>★ DARK LIGHTHOUSE ONLINE</span><span>★ ลงสำรวจห้วงมืด</span><span>★ ปราบบอส รับของหายาก</span><span>★ เล่นกับเพื่อนผ่านเบราว์เซอร์</span><span>★ DARK LIGHTHOUSE ONLINE</span></div></div>
   </div>
 </div>
 <script src="data.js"></script>
@@ -354,15 +444,19 @@ button.wide { width:100%; font-size:13px; }
 <script src="sprites.js"></script>
 <script src="vis.js"></script>
 <script src="world.js"></script>
+<script type="module" src="pixelfx-bridge.js"></script>
+<script src="fxpack.js"></script>
 <script src="fx2.js"></script>
 <script src="game.js"></script>
 <script src="update.js"></script>
 <script src="render.js"></script>
 <script src="hud.js"></script>
+<script src="aim.js"></script>
 <script src="ui.js"></script>
 <script src="skilltree.js"></script>
 <script src="classpick.js"></script>
 <script src="net.js"></script>
+<script src="start_fx.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

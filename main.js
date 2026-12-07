@@ -5,14 +5,15 @@ function snapshot() { if (!G) return null; const p = { ...G.p, buffs: [], cds: {
 function saveGame() { const s = snapshot(); if (!s) return; if (NET.logged) return netSave(s); try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { } }
 function startFrom(save) {
   buildMap(20261204); newGame(save ? save.p.name : 'x', save ? save.p.look : 'novice');
-  if (save) { Object.assign(G.p, save.p); { const q = G.p.quest, i = QUESTS.findIndex(x => !q.done.includes(x.id)); if (i >= 0 && i !== q.idx) { q.idx = i; q.prog = 0; q.ready = 0; } } UID = save.uid || 9999; ST = stats(G.p); G.p.hp = Math.min(G.p.hp, ST.maxHp) || ST.maxHp; refreshShop(); }
-  ST = stats(G.p); $('#start').hidden = true; G.others.clear(); $('#hud').hidden = false; UI.zoneBanner(ZONES[0]);
+  if (save) { Object.assign(G.p, save.p); if (blocked(G.p.x, G.p.y)) { G.p.x = TOWN_SPAWN.tx * TILE; G.p.y = TOWN_SPAWN.ty * TILE; } if (!Array.isArray(G.p.hotbar)) G.p.hotbar = []; while (G.p.hotbar.length < 12) G.p.hotbar.push(null); { const q = G.p.quest, i = QUESTS.findIndex(x => !q.done.includes(x.id)); if (i >= 0 && i !== q.idx) { q.idx = i; q.prog = 0; q.ready = 0; } } if (save.p.jlv == null) { const P = G.p, lv = P.lv; P.jlv = Math.min(MAX_JLV, lv); P.jxp = lv >= MAX_JLV ? 0 : Math.floor((P.xp || 0) / xpNeed(lv) * jxpNeed(P.jlv)); } UID = save.uid || 9999; ST = stats(G.p); G.p.hp = Math.min(G.p.hp, ST.maxHp) || ST.maxHp; refreshShop(); }
+  ensureAutoConfig(G.p); ST = stats(G.p); $('#start').hidden = true; G.others.clear(); $('#hud').hidden = false; UI.zoneBanner(zoneAt((G.p.x / TILE) | 0, (G.p.y / TILE) | 0) || ZONES[0]);
   if (!save) { setTimeout(() => talkTo(NPCS[0]), 600); note('คุยกับลุงครามเพื่อรับภารกิจแรก (คลิกที่ตัวเขา)', '#ffd84a'); }
-  if (G.p.lv >= CLASS_PICK_LV && G.p.cls === 'novice') UI.chooseClass();
-  else if (G.p.lv >= SUB_PICK_LV && G.p.cls !== 'novice' && !G.p.sub) UI.chooseSub();
+  if (G.p.jlv >= CLASS_PICK_LV && G.p.cls === 'novice') UI.chooseClass();
+    if (G.p.sub && SPR.hero && SPR.hero[G.p.sub]) G.p.look = G.p.sub;
+else if (G.p.jlv >= SUB_PICK_LV && G.p.cls !== 'novice' && !G.p.sub) UI.chooseSub();
 }
 function pickClass(c) {
-  if (G.p.lv < CLASS_PICK_LV || G.p.cls !== 'novice' || !CLASSES[c]) return;
+  if (G.p.jlv < CLASS_PICK_LV || G.p.cls !== 'novice' || !CLASSES[c]) return;
   const p = G.p, C = CLASSES[c]; p.cls = c; p.look = c; p.sub = null; const sk = C.skills[0]; p.skills[sk.id] = 1; const j = p.hotbar.indexOf(null); if (j >= 0) p.hotbar[j] = sk.id;
   const w = makeGear(C.base, 1, 1, p.lv); addItem(p, w); if (p.equip.weapon) p.inv.push(p.equip.weapon); p.equip.weapon = w; p.inv.splice(p.inv.indexOf(w), 1); if (c === 'ranger' && p.equip.offhand) { p.inv.push(p.equip.offhand); delete p.equip.offhand; } grantRandomSkill(); CP.close(); ST = stats(p);
   UI.toast('คุณกลายเป็น ' + C.name + ' แล้ว! สวมอาวุธประจำอาชีพให้แล้ว · สายย่อยเลือกได้ที่ Lv ' + SUB_PICK_LV); fxRing(p.x, p.y, C.color);
@@ -21,22 +22,23 @@ function pickClass(c) {
 // ---------- อินพุต ----------
 function toCanvas(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height }; }
 function hudHit(x, y) { return HUD_R.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h); }
-function castAtCursor(id) { const t = G.hover || (G.target && G.target.alive ? G.target : null); const x = t ? t.x : MOUSE.wx, y = t ? t.y - 10 : MOUSE.wy; if (t) G.target = t; castSkill(id, x, y); }
+function castAtCursor(id, quick) { AIM.begin(id, quick); } // เข้าโหมดเล็งตามชนิดสกิล (aim.js) · quick=true ร่ายทันทีที่เมาส์
 function useBelt(i) { const p = G.p; if (i === 0) usePotion('hp'); else if (i === 1) usePotion('mp'); else if (i === 2) { if (!useItemId('rv1')) note('ไม่มียาฟื้นฟูม่วง', '#aaa'); } else { const k = countItem(p, 'mat', 'herb_red') ? 'herb_red' : 'herb_moon'; const j = p.inv.findIndex(x => x.kind === 'mat' && x.id === k); if (j >= 0) useInv(j); } }
 function interactNear() { const n = nearNpc(80); if (n) return talkTo(n); const h = nearHerb(60); if (h) return gatherHerb(h); useBelt(3); }
 function bindInput() {
   cv.addEventListener('mousemove', e => { const c = toCanvas(e); MOUSE.x = c.x; MOUSE.y = c.y; });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('mousedown', e => { if (!G || G.p.dead) return; const c = toCanvas(e); MOUSE.x = c.x; MOUSE.y = c.y; MOUSE.wx = c.x + cam.x; MOUSE.wy = c.y + cam.y; const h = hudHit(c.x, c.y), p = G.p;
-    if (h) { if (h.k === 'skill' && p.hotbar[h.i]) castAtCursor(p.hotbar[h.i]); if (h.k === 'belt') useBelt(h.i); if (h.k === 'auto') UI.toggle('auto', 'ออโต้เพลย์'); if (h.k === 'pts') UI.toggle(p.statPts ? 'char' : 'skills', p.statPts ? 'ตัวละคร' : 'สกิล'); if (h.k === 'mm+') HUD.mmZoom = Math.min(HUD.mmZooms.length - 1, HUD.mmZoom + 1); if (h.k === 'mm-') HUD.mmZoom = Math.max(0, HUD.mmZoom - 1); return; }
-    if (e.button === 2) { const id = p.hotbar.find(x => x && p.skills[x]); if (id) castAtCursor(id); return; }
+    if (AIM.on) { if (h && h.k === 'skill') { } else if (h) AIM.cancel(true); else { AIM.down(e); return; } }
+    if (h) { if (h.k === 'skill' && p.hotbar[h.i]) castAtCursor(p.hotbar[h.i], e.shiftKey); if (h.k === 'belt') useBelt(h.i); if (h.k === 'auto') UI.toggle('auto', 'ออโต้เพลย์'); if (h.k === 'pts') UI.toggle(p.statPts ? 'char' : 'skills', p.statPts ? 'ตัวละคร' : 'สกิล'); if (h.k === 'mm+') HUD.mmZoom = Math.min(HUD.mmZooms.length - 1, HUD.mmZoom + 1); if (h.k === 'mm-') HUD.mmZoom = Math.max(0, HUD.mmZoom - 1); return; }
+    if (e.button === 2) { const id = p.hotbar.find(x => x && p.skills[x]); if (id) castAtCursor(id, true); return; }
     p.manualT = 2; if (p.casting) cancelCast();
     const m = G.mons.find(m => m.alive && Math.hypot(m.x - MOUSE.wx, m.y - 14 - MOUSE.wy) < (m.boss ? 50 : 28)); if (m) { G.target = m; G.pend = null; return; }
     const n = NPCS.find(n => Math.hypot(n.tx * TILE - MOUSE.wx, n.ty * TILE - 20 - MOUSE.wy) < 34); if (n) { G.pend = { npc: n }; G.target = null; goTo(n.tx * TILE, n.ty * TILE + 24); return; }
     const hb = MAP.herbs.find(h => h.t <= 0 && Math.hypot(h.x - MOUSE.wx, h.y - MOUSE.wy) < 24); if (hb) { G.pend = { herb: hb }; G.target = null; goTo(hb.x, hb.y); return; }
     G.target = null; G.pend = null; goTo(MOUSE.wx, MOUSE.wy); });
   // ปุ่มลัด: ใช้รหัสปุ่มจริง (e.code) เพื่อให้ใช้ได้แม้คีย์บอร์ดเป็นภาษาไทย
-  const keyOf = e => { const c = e.code || ''; if (/^Key[A-Z]$/.test(c)) return c[3].toLowerCase(); if (/^Digit[0-9]$/.test(c)) return c[5]; if (/^Arrow/.test(c)) return c.toLowerCase(); if (c === 'Space') return ' '; return String(e.key).toLowerCase(); };
+  const keyOf = e => { const c = e.code || ''; if (/^Key[A-Z]$/.test(c)) return c[3].toLowerCase(); if (/^Digit[0-9]$/.test(c)) return c[5]; if (c === 'Minus') return '-'; if (c === 'Equal') return '='; if (/^Arrow/.test(c)) return c.toLowerCase(); if (c === 'Space') return ' '; return String(e.key).toLowerCase(); };
   const isTyping = el => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes(el.type)));
   addEventListener('keydown', e => { const k = keyOf(e), chat = $('#chatin');
     if (document.activeElement === chat) { if (e.key === 'Enter') { sendChat(chat.value); chat.value = ''; chat.blur(); } if (e.key === 'Escape') chat.blur(); return; }
@@ -45,19 +47,20 @@ function bindInput() {
     if (!G || !$('#start').hidden) return;
     if (e.key === 'Enter') { for (const kk in KEYS) KEYS[kk] = false; chat.focus(); e.preventDefault(); return; }
     KEYS[k] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-    if (k >= '1' && k <= '6') { const id = G.p.hotbar[+k - 1]; if (id) castAtCursor(id); }
+    const hkIdx = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='].indexOf(k); if (hkIdx >= 0) { const id = G.p.hotbar[hkIdx]; if (id) castAtCursor(id, e.shiftKey); }
     const P = { l: ['rank', 'ออนไลน์และอันดับ'], i: ['inv', 'กระเป๋าและอุปกรณ์'], c: ['char', 'ตัวละคร'], k: ['skills', 'สกิล'], j: ['quest', 'ภารกิจ'], p: ['auto', 'ออโต้เพลย์'], h: ['help', 'วิธีเล่น'] };
     if (P[k]) UI.toggle(...P[k]);
     if (k === 'q') useBelt(0); if (k === 'e') useBelt(1); if (k === 'r') useBelt(2); if (k === 'f') interactNear();
     if (k === 't') { if (G.dialog) UI.close(); G.p.auto.on = !G.p.auto.on; G.target = null; G.moveTo = null; note(G.p.auto.on ? 'เปิดออโต้: ' + { quest: 'ทำภารกิจ', fight: 'ต่อสู้', explore: 'สำรวจ' }[G.p.auto.mode] : 'ปิดออโต้', '#ffd88a'); if (UI.open === 'auto') UI.refresh(); }
-    if (k === 'escape') UI.close();
+    if (k === 'escape') { if (AIM.on) AIM.cancel(); else UI.close(); }
     if (e.code === 'F3') { VIS.debug = !VIS.debug; e.preventDefault(); } if (e.code === 'F4') { cycleQuality(); e.preventDefault(); } });
   addEventListener('keyup', e => { KEYS[keyOf(e)] = false; });
+  addEventListener('mouseup', e => AIM.up(e));
   addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
   $('#pbody').addEventListener('click', onPanelClick);
   $('#pbody').addEventListener('contextmenu', e => { const el = e.target.closest('[data-act="inv"]'); if (!el) return; e.preventDefault(); askTrash(+el.dataset.i); }); // คลิกขวา = ขอทิ้ง (มีกล่องยืนยัน)
   $('#pbody').addEventListener('keydown', e => { if (e.target.id === 'invq' && (e.key === 'Escape' || e.key === 'Enter')) e.target.blur(); });
-  $('#pbody').addEventListener('input', e => { const el = e.target; if (el.id === 'invq') { UI.invQ = el.value; refreshInvGrid(); return; } if (el.id === 'potHp') G.p.auto.potHp = +el.value; if (el.id === 'potMp') G.p.auto.potMp = +el.value; if (el.id === 'autoRange') { G.p.auto.range = +el.value; if (G.p.auto.range > 0 && !G.p.auto.anchor && !inTown()) G.p.auto.anchor = { x: G.p.x, y: G.p.y }; el.nextElementSibling.textContent = el.value > 0 ? el.value + ' ช่อง' : 'ไม่จำกัด'; return; } el.nextElementSibling.textContent = el.value + '%'; });
+  $('#pbody').addEventListener('input', e => { const el = e.target; if (el.id === 'invq') { UI.invQ = el.value; refreshInvGrid(); return; } ensureAutoConfig(G.p); if (el.id === 'potHp') G.p.auto.potHp = +el.value; if (el.id === 'potMp') G.p.auto.potMp = +el.value; if (el.id === 'autoLootRange') { G.p.auto.lootRange = +el.value; el.nextElementSibling.textContent = el.value > 0 ? el.value + ' ช่อง' : 'เฉพาะใกล้ตัว'; return; } if (el.id === 'autoRange') { G.p.auto.range = +el.value; if (G.p.auto.range > 0 && !G.p.auto.anchor && !inTown()) G.p.auto.anchor = { x: G.p.x, y: G.p.y }; el.nextElementSibling.textContent = el.value > 0 ? el.value + ' ช่อง' : 'ไม่จำกัด'; return; } el.nextElementSibling.textContent = el.value + '%'; });
   $('#pbody').addEventListener('change', e => { if (e.target.type === 'range') e.target.blur(); });
   $('#pbody').addEventListener('mousemove', e => { const t = e.target.closest('[data-tip]'); if (!t) return hideTip(); const it = lookup(t.dataset.tip); if (it) showTip(itemTip(it), e); else hideTip(); });
   $('#pbody').addEventListener('mouseleave', hideTip);
