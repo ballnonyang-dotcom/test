@@ -95,9 +95,20 @@ const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '')
 // ---------- ตลาดกลาง ----------
 const market = require('./market')({ clients, loadAcc, saveAcc, send, DATA });
 
+const MAX_PARTY = 4, INVITE_TTL = 60000;
+const partyLead = new Map(); // partyId -> clientId ของหัวหน้าปาร์ตี้
 function partyOf(c) { return c.party ? parties.get(c.party) : null; }
-function partyInfo(pid) { const s = parties.get(pid); if (!s) return; const members = [...s].map(id => clients.get(id)).filter(Boolean).map(m => ({ id: m.id, name: m.acc.name, lv: m.st.lv, hp: m.st.hp, cls: m.st.cls })); for (const id of s) { const m = clients.get(id); if (m) send(m, { t: 'party', pid, members }); } }
-function leaveParty(c) { const s = partyOf(c); if (!s) return; s.delete(c.id); const pid = c.party; c.party = null; send(c, { t: 'party', pid: 0, members: [] }); if (s.size <= 1) { for (const id of s) { const m = clients.get(id); if (m) { m.party = null; send(m, { t: 'party', pid: 0, members: [] }); } } parties.delete(pid); } else partyInfo(pid); }
+function isLeader(c) { return !!c.party && partyLead.get(c.party) === c.id; }
+function partySay(pid, text, color) { const s = parties.get(pid); if (!s) return; for (const id of s) { const o = clients.get(id); if (o) send(o, { t: 'chat', sys: 1, text, color: color || '#7aff9a' }); } }
+function partyInfo(pid) { const s = parties.get(pid); if (!s) return; const lead = partyLead.get(pid) || 0; const members = [...s].map(id => clients.get(id)).filter(Boolean).map(m => ({ id: m.id, name: m.acc.name, lv: m.st.lv, hp: m.st.hp, cls: m.st.cls, lead: m.id === lead ? 1 : 0 })); for (const id of s) { const m = clients.get(id); if (m) send(m, { t: 'party', pid, lead, members }); } }
+function dropParty(pid, text) { const s = parties.get(pid); if (!s) return; for (const id of s) { const m = clients.get(id); if (m) { m.party = null; send(m, { t: 'party', pid: 0, lead: 0, members: [] }); if (text) send(m, { t: 'chat', sys: 1, text, color: '#ffaa6a' }); } } parties.delete(pid); partyLead.delete(pid); }
+function leaveParty(c) {
+  const s = partyOf(c); if (!s) return; const pid = c.party, wasLead = isLeader(c);
+  s.delete(c.id); c.party = null; send(c, { t: 'party', pid: 0, lead: 0, members: [] });
+  if (s.size <= 1) return dropParty(pid, 'ปาร์ตี้ถูกยุบ (เหลือสมาชิกคนเดียว)');
+  if (wasLead) { const nid = s.values().next().value, n = clients.get(nid); partyLead.set(pid, nid); partySay(pid, '👑 ' + (n && n.acc ? n.acc.name : '?') + ' เป็นหัวหน้าปาร์ตี้คนใหม่', '#ffd84a'); }
+  partyInfo(pid);
+}
 
 wss.on('connection', (ws, req) => {
   const c = { id: nextId++, ws, acc: null, vanish: false, st: { x: 0, y: 0, d: 1, a: 'idle', lv: 1, look: 'novice', cls: 'novice', hp: 100, gm: 0, vanish: 0, ping: 15, jailed: 0, muted: 0 }, chatT: 0, msgs: 0, party: null, invite: null, alive: true };
@@ -235,16 +246,54 @@ function command(c, text) {
   switch (cmd.toLowerCase()) {
     case '/w': case '/whisper': { const [to, ...msg] = rest; const o = byName(to); if (!o) return say('ไม่พบผู้เล่น ' + (to || '')); const t = msg.join(' ').slice(0, 140); if (!t) return;
       send(o, { t: 'chat', name: me, text: t, ch: 'w' }); send(c, { t: 'chat', name: '→ ' + o.acc.name, text: t, ch: 'w' }); return; }
-    case '/invite': { if (c.acc.jailed) return say('อยู่ในคุกไร้กาลเวลา ไม่สามารถชวนปาร์ตี้ได้', '#ff7a7a'); const o = byName(arg); if (o && o.vanish && !isGM(c)) return say('ไม่พบผู้เล่น ' + arg); if (!o || o === c) return say('ไม่พบผู้เล่น ' + arg); if (partyOf(c) && partyOf(c).size >= 4) return say('ปาร์ตี้เต็มแล้ว (4 คน)');
-      o.invite = c.id; send(o, { t: 'chat', sys: 1, text: me + ' ชวนเข้าปาร์ตี้ · พิมพ์ /accept เพื่อเข้าร่วม', color: '#7aff9a' }); say('ส่งคำชวนถึง ' + o.acc.name + ' แล้ว'); return; }
-    case '/accept': { const host = clients.get(c.invite); c.invite = null; if (!host || !host.acc) return say('คำชวนหมดอายุ');
-      leaveParty(c); if (!host.party) { host.party = nextParty++; parties.set(host.party, new Set([host.id])); }
-      const s = parties.get(host.party); if (s.size >= 4) return say('ปาร์ตี้เต็มแล้ว'); s.add(c.id); c.party = host.party; partyInfo(host.party);
-      for (const id of s) { const o = clients.get(id); if (o) send(o, { t: 'chat', sys: 1, text: me + ' เข้าร่วมปาร์ตี้', color: '#7aff9a' }); } return; }
+    case '/invite': {
+      if (c.acc.jailed) return say('อยู่ในคุกไร้กาลเวลา ไม่สามารถชวนปาร์ตี้ได้', '#ff7a7a');
+      if (!arg) return say('ใช้: /invite ชื่อผู้เล่น', '#ffd84a');
+      const o = byName(arg); if (!o || o === c || (o.vanish && !isGM(c))) return say('ไม่พบผู้เล่น ' + arg);
+      if (c.party && !isLeader(c)) return say('เฉพาะหัวหน้าปาร์ตี้เท่านั้นที่ชวนคนได้', '#ff9a6a');
+      if (partyOf(c) && partyOf(c).size >= MAX_PARTY) return say('ปาร์ตี้เต็มแล้ว (' + MAX_PARTY + ' คน)');
+      if (o.acc.jailed) return say(o.acc.name + ' อยู่ในคุก ชวนไม่ได้');
+      if (o.party && o.party === c.party) return say(o.acc.name + ' อยู่ในปาร์ตี้นี้แล้ว');
+      if (o.party) return say(o.acc.name + ' อยู่ในปาร์ตี้อื่นอยู่');
+      if (o.invite && o.invite.from === c.id && Date.now() - o.invite.at < 5000) return say('เพิ่งส่งคำชวนไป รอสักครู่', '#ffd84a');
+      o.invite = { from: c.id, at: Date.now() };
+      send(o, { t: 'party_invite', from: me, ttl: INVITE_TTL / 1000 });
+      send(o, { t: 'chat', sys: 1, text: me + ' ชวนเข้าปาร์ตี้ · พิมพ์ /accept เพื่อเข้าร่วม หรือ /decline เพื่อปฏิเสธ (หมดอายุใน 60 วินาที)', color: '#7aff9a' });
+      return say('ส่งคำชวนถึง ' + o.acc.name + ' แล้ว'); }
+    case '/accept': {
+      const inv = c.invite, host = inv && clients.get(inv.from); c.invite = null;
+      if (!inv || !host || !host.acc || Date.now() - inv.at > INVITE_TTL) return say('ไม่มีคำชวน หรือคำชวนหมดอายุแล้ว');
+      if (c.acc.jailed) return say('อยู่ในคุกไร้กาลเวลา เข้าปาร์ตี้ไม่ได้', '#ff7a7a');
+      if (c.party && c.party === host.party) return say('คุณอยู่ในปาร์ตี้นี้แล้ว');
+      if (host.party && !isLeader(host)) return say('ผู้ชวนไม่ใช่หัวหน้าปาร์ตี้แล้ว คำชวนใช้ไม่ได้');
+      if (host.party && parties.get(host.party).size >= MAX_PARTY) return say('ปาร์ตี้เต็มแล้ว');
+      leaveParty(c);
+      if (!host.party) { host.party = nextParty++; parties.set(host.party, new Set([host.id])); partyLead.set(host.party, host.id); }
+      const s = parties.get(host.party); s.add(c.id); c.party = host.party; partyInfo(host.party);
+      return partySay(host.party, me + ' เข้าร่วมปาร์ตี้ (' + s.size + '/' + MAX_PARTY + ')'); }
+    case '/decline': {
+      const inv = c.invite; c.invite = null; if (!inv) return say('ไม่มีคำชวนค้างอยู่');
+      const host = clients.get(inv.from); if (host) send(host, { t: 'chat', sys: 1, text: me + ' ปฏิเสธคำชวนเข้าปาร์ตี้', color: '#ffaa6a' });
+      return say('ปฏิเสธคำชวนแล้ว'); }
     case '/leave': if (!partyOf(c)) return say('ไม่ได้อยู่ในปาร์ตี้'); leaveParty(c); return say('ออกจากปาร์ตี้แล้ว');
+    case '/kick': {
+      if (!partyOf(c)) return say('ไม่ได้อยู่ในปาร์ตี้'); if (!isLeader(c)) return say('เฉพาะหัวหน้าปาร์ตี้เท่านั้น', '#ff9a6a');
+      const o = arg && byName(arg); if (!o || o === c || o.party !== c.party) return say('ไม่พบสมาชิก "' + arg + '" ในปาร์ตี้ (ใช้ /kick ชื่อ)', '#ff9a6a');
+      partySay(c.party, o.acc.name + ' ถูกเชิญออกจากปาร์ตี้โดยหัวหน้า', '#ffaa6a'); leaveParty(o); return; }
+    case '/promote': {
+      if (!partyOf(c)) return say('ไม่ได้อยู่ในปาร์ตี้'); if (!isLeader(c)) return say('เฉพาะหัวหน้าปาร์ตี้เท่านั้น', '#ff9a6a');
+      const o = arg && byName(arg); if (!o || o === c || o.party !== c.party) return say('ไม่พบสมาชิก "' + arg + '" ในปาร์ตี้ (ใช้ /promote ชื่อ)', '#ff9a6a');
+      partyLead.set(c.party, o.id); partySay(c.party, '👑 ' + me + ' มอบหัวหน้าปาร์ตี้ให้ ' + o.acc.name, '#ffd84a'); return partyInfo(c.party); }
+    case '/disband': {
+      if (!partyOf(c)) return say('ไม่ได้อยู่ในปาร์ตี้'); if (!isLeader(c)) return say('เฉพาะหัวหน้าปาร์ตี้เท่านั้น', '#ff9a6a');
+      return dropParty(c.party, '👑 ' + me + ' ยุบปาร์ตี้แล้ว'); }
+    case '/party': case '/pl': {
+      const s = partyOf(c); if (!s) return say('ไม่ได้อยู่ในปาร์ตี้ · ใช้ /invite ชื่อ เพื่อชวนเพื่อน');
+      const lead = partyLead.get(c.party);
+      return say('ปาร์ตี้ (' + s.size + '/' + MAX_PARTY + '): ' + [...s].map(id => clients.get(id)).filter(Boolean).map(m => (m.id === lead ? '👑' : '') + m.acc.name + ' Lv' + m.st.lv).join(' · '), '#7aff9a'); }
     case '/p': { const s = partyOf(c); if (!s) return say('ไม่ได้อยู่ในปาร์ตี้'); for (const id of s) { const o = clients.get(id); if (o) send(o, { t: 'chat', name: me, text: arg.slice(0, 140), ch: 'p' }); } return; }
     case '/who': return say('ออนไลน์ ' + [...clients.values()].filter(o => o.acc && canSee(c, o)).map(o => o.acc.name + ' Lv' + o.st.lv + (o.vanish ? ' [VANISH]' : '')).join(', '));
-    case '/help': return say('/w ชื่อ ข้อความ · /invite ชื่อ · /accept · /leave · /p ข้อความ (ปาร์ตี้) · /who' + (isGM(c) ? ' · GM: /vanish /warp /summon /mute /unmute /jail /unjail /ban /unban /buffall /announce' : ''));
+    case '/help': return say('/w ชื่อ ข้อความ · /invite ชื่อ · /accept · /decline · /leave · /party · /p ข้อความ · /who · หัวหน้าปาร์ตี้: /kick /promote /disband' + (isGM(c) ? ' · GM: /vanish /warp /summon /mute /unmute /jail /unjail /ban /unban /buffall /announce' : ''));
 
     // ===== คำสั่งประจำตัว Game Master (GM Commands) =====
     case '/vanish': {
