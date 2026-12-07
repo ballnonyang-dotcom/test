@@ -48,7 +48,7 @@ function bindInput() {
     if (e.key === 'Enter') { for (const kk in KEYS) KEYS[kk] = false; chat.focus(); e.preventDefault(); return; }
     KEYS[k] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     const hkIdx = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='].indexOf(k); if (hkIdx >= 0) { const id = G.p.hotbar[hkIdx]; if (id) castAtCursor(id, e.shiftKey); }
-    const P = { l: ['rank', 'ออนไลน์และอันดับ'], i: ['inv', 'กระเป๋าและอุปกรณ์'], c: ['char', 'ตัวละคร'], k: ['skills', 'สกิล'], j: ['quest', 'ภารกิจ'], p: ['auto', 'ออโต้เพลย์'], h: ['help', 'วิธีเล่น'] };
+    const P = { l: ['rank', 'ออนไลน์และอันดับ'], m: ['market', 'ตลาดกลาง'], i: ['inv', 'กระเป๋าและอุปกรณ์'], c: ['char', 'ตัวละคร'], k: ['skills', 'สกิล'], j: ['quest', 'ภารกิจ'], p: ['auto', 'ออโต้เพลย์'], h: ['help', 'วิธีเล่น'] };
     if (P[k]) UI.toggle(...P[k]);
     if (k === 'q') useBelt(0); if (k === 'e') useBelt(1); if (k === 'r') useBelt(2); if (k === 'f') interactNear();
     if (k === 't') { if (G.dialog) UI.close(); G.p.auto.on = !G.p.auto.on; G.target = null; G.moveTo = null; note(G.p.auto.on ? 'เปิดออโต้: ' + { quest: 'ทำภารกิจ', fight: 'ต่อสู้', explore: 'สำรวจ' }[G.p.auto.mode] : 'ปิดออโต้', '#ffd88a'); if (UI.open === 'auto') UI.refresh(); }

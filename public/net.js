@@ -64,6 +64,7 @@ function onNet(m) {
     case 'pxp': if (G && !G.p.dead && Math.hypot(G.p.x - m.x, G.p.y - m.y) < 900) { gainXp(m.xp); floatText(G.p.x, G.p.y - 70, '+' + fmt(m.xp) + ' XP ปาร์ตี้', '#7aff9a'); } break;
     case 'party': NET.party = (m.members || []).filter(x => x.id !== NET.id); break;
     case 'top': NET.top = m.top || []; NET.onlineList = m.online || []; if (UI.open === 'rank') UI.refresh(); break;
+    case 'mk_list': case 'mk_mail': case 'mk_mailcount': case 'mk_notify': case 'mk_err': case 'mk_listed': case 'mk_bought': case 'mk_cancelled': case 'mk_claimed': if (typeof MK !== 'undefined') MK.onMsg(m); break; // ตลาดกลาง (market.js)
     case 'saved': NET.savedAt = Date.now(); if (G && NET.session) rosterUpsert(NET.session.name, NET.session.token, G.p, 1); break;
   }
 }
