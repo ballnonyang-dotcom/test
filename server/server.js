@@ -94,6 +94,7 @@ const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '')
 
 // ---------- ตลาดกลาง ----------
 const market = require('./market')({ clients, loadAcc, saveAcc, send, DATA });
+const trade = require('./trade')({ clients, send, sanitizeItem: market.sanitizeItem, addMail: market.addMail });
 
 const MAX_PARTY = 4, INVITE_TTL = 60000;
 const partyLead = new Map(); // partyId -> clientId ของหัวหน้าปาร์ตี้
@@ -122,7 +123,7 @@ wss.on('connection', (ws, req) => {
   });
   ws.on('close', () => {
     clients.delete(c.id);
-    if (c.acc) { leaveParty(c); broadcastVis({ t: 'left', id: c.id }, c); if (!c.vanish) sys(c.acc.name + ' ออกจากเกม', '#8a9aaa'); }
+    if (c.acc) { trade.onLeave(c); leaveParty(c); broadcastVis({ t: 'left', id: c.id }, c); if (!c.vanish) sys(c.acc.name + ' ออกจากเกม', '#8a9aaa'); }
   });
 });
 
@@ -184,6 +185,7 @@ function handle(c, m) {
     return;
   }
   if (m.t.indexOf('mk_') === 0) return market.handle(c, m); // ตลาดกลาง
+  if (m.t.indexOf('tr_') === 0) return trade.handle(c, m); // แลกเปลี่ยน (Trade)
   const me = c.acc.name;
   switch (m.t) {
     case 'ping': {
@@ -292,8 +294,9 @@ function command(c, text) {
       const lead = partyLead.get(c.party);
       return say('ปาร์ตี้ (' + s.size + '/' + MAX_PARTY + '): ' + [...s].map(id => clients.get(id)).filter(Boolean).map(m => (m.id === lead ? '👑' : '') + m.acc.name + ' Lv' + m.st.lv).join(' · '), '#7aff9a'); }
     case '/p': { const s = partyOf(c); if (!s) return say('ไม่ได้อยู่ในปาร์ตี้'); for (const id of s) { const o = clients.get(id); if (o) send(o, { t: 'chat', name: me, text: arg.slice(0, 140), ch: 'p' }); } return; }
+    case '/trade': case '/t': if (!arg) return say('ใช้: /trade ชื่อผู้เล่น · หรือกด X เปิดหน้าต่างแลกเปลี่ยน', '#ffd84a'); return trade.request(c, arg);
     case '/who': return say('ออนไลน์ ' + [...clients.values()].filter(o => o.acc && canSee(c, o)).map(o => o.acc.name + ' Lv' + o.st.lv + (o.vanish ? ' [VANISH]' : '')).join(', '));
-    case '/help': return say('/w ชื่อ ข้อความ · /invite ชื่อ · /accept · /decline · /leave · /party · /p ข้อความ · /who · หัวหน้าปาร์ตี้: /kick /promote /disband' + (isGM(c) ? ' · GM: /vanish /warp /summon /mute /unmute /jail /unjail /ban /unban /buffall /announce' : ''));
+    case '/help': return say('/w ชื่อ ข้อความ · /trade ชื่อ · /invite ชื่อ · /accept · /decline · /leave · /party · /p ข้อความ · /who · หัวหน้าปาร์ตี้: /kick /promote /disband' + (isGM(c) ? ' · GM: /vanish /warp /summon /mute /unmute /jail /unjail /ban /unban /buffall /announce' : ''));
 
     // ===== คำสั่งประจำตัว Game Master (GM Commands) =====
     case '/vanish': {

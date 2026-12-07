@@ -1,3 +1,7 @@
+# v30 - Trade system
+
+X = Trade window (also button "เทรด" and chat /trade name). Request -> accept -> add items (max 8) + gold -> both Lock -> both Confirm -> both clients deduct and report tr_give -> server delivers via mailbox (market mail, auto-claimed). If anyone leaves/fails mid-way, anything already deducted is returned by mail. Server: server/trade.js. Client: public/trade.js. GM and jailed accounts cannot trade; quest items cannot be traded.
+
 # v28b - Party menu fix (input handler + cache-bust)
 
 Fix v28b: typing a name in the Party invite box no longer overwrites the Invite button text with "name%"; script tags carry ?v=28b so browsers never use a stale cached build (stale cache = P still opening Auto).

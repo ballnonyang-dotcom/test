@@ -151,5 +151,5 @@ module.exports = function createMarket(ctx) {
     if (any) persist();
   }, 30000).unref();
 
-  return { handle, onLogin, count: () => listings.size, FEE, sanitizeItem };
+  return { handle, onLogin, count: () => listings.size, FEE, sanitizeItem, addMail };
 };
