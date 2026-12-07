@@ -110,7 +110,7 @@ const PANELS = {
     const row = (x, i) => `<div class="kv"><span>${i + 1}. ${esc(x.name)}</span><b>Lv ${x.lv} · ${esc(CLASSES[x.cls] ? CLASSES[x.cls].name : x.cls)}</b></div>`;
     return `<div class="row"><div class="col"><h3>ออนไลน์ตอนนี้ (${on.length})</h3>${on.map(row).join('')}
       <p class="mut">${NET.logged ? 'สถานะ: ' + esc(NET.status) : 'กำลังเล่นแบบออฟไลน์'}</p>
-      <h3>คำสั่งแชต</h3><div class="mut">/w ชื่อ ข้อความ — กระซิบ<br>/invite ชื่อ — ชวนเข้าปาร์ตี้ (สูงสุด 4)<br>/accept · /leave — ตอบรับ / ออกจากปาร์ตี้<br>/p ข้อความ — คุยในปาร์ตี้<br>/who — รายชื่อออนไลน์</div>
+      <h3>คำสั่งแชต</h3><div class="mut">/w ชื่อ ข้อความ — กระซิบ<br>/invite ชื่อ — ชวนเข้าปาร์ตี้ (สูงสุด 4)<br>/accept · /decline · /leave — ตอบรับ / ปฏิเสธ / ออกจากปาร์ตี้<br>/party — ดูสมาชิก · หัวหน้า: /kick /promote /disband<br>/p ข้อความ — คุยในปาร์ตี้<br>/who — รายชื่อออนไลน์</div>
       <p class="mut">ปาร์ตี้ได้ XP 50% จากมอนสเตอร์ที่เพื่อนล้มในระยะใกล้ · บอสทุกตัวเป็นบอสโลก HP ร่วมกันทั้งเซิร์ฟเวอร์ ทุกคนที่ช่วยตีได้รางวัล</p></div>
       <div class="col"><h3>อันดับเลเวลสูงสุด</h3>${NET.top.length ? NET.top.map(row).join('') : '<p class="mut">ยังไม่มีข้อมูล</p>'}</div></div>`; },
   inv() { const p = G.p, cap = bagCap(p), cnt = {}; p.inv.forEach(it => { const c = itemCat(it); cnt[c] = (cnt[c] || 0) + 1; });

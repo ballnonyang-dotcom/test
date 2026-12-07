@@ -46,7 +46,7 @@ function onNet(m) {
   switch (m.t) {
     case 'err': loginMsg(m.why, true); if (m.resume) { storeSession(null); NET.session = null; if (!NET.logged && NET.resumeName) { rosterClearToken(NET.resumeName); renderRoster(); openCreate('login', NET.resumeName); } if (NET.logged) { chatLine(null, m.why, '#ff8a8a'); NET.logged = false; } } break;
     case 'kicked': NET.kicked = true; alert(m.why); break;
-    case 'welcome': {
+    case 'welcome': { NET.party = []; NET.partyLead = 0; hideInvite();
       NET.id = m.id; NET.session = { name: m.name, token: m.token }; storeSession(NET.session); NET.top = m.top || []; rosterUpsert(m.name, m.token, m.save && m.save.p);
       const first = !NET.logged; NET.logged = true; NET.status = 'ออนไลน์'; setNet();
       G && G.others && G.others.clear();
@@ -88,7 +88,8 @@ function onNet(m) {
     case 'pj': if (G && near(m.x, m.y)) G.proj.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, dmg: 0, el: m.el, life: m.life, pierce: 0, hitSet: new Set(), r: m.r, fx: m.fx || null, ghost: 1 }); break;
     case 'boss': NET.bosses[m.z] = m; applyBoss(m); break;
     case 'pxp': if (G && !G.p.dead && Math.hypot(G.p.x - m.x, G.p.y - m.y) < 900) { gainXp(m.xp); floatText(G.p.x, G.p.y - 70, '+' + fmt(m.xp) + ' XP ปาร์ตี้', '#7aff9a'); } break;
-    case 'party': NET.party = (m.members || []).filter(x => x.id !== NET.id); break;
+    case 'party': NET.party = (m.members || []).filter(x => x.id !== NET.id); NET.partyLead = m.lead || 0; if (!NET.party.length) hideInvite(); break;
+    case 'party_invite': showInvite(m.from, m.ttl); break;
     case 'top': NET.top = m.top || []; NET.onlineList = m.online || []; if (UI.open === 'rank') UI.refresh(); break;
     case 'mk_list': case 'mk_mail': case 'mk_mailcount': case 'mk_notify': case 'mk_err': case 'mk_listed': case 'mk_bought': case 'mk_cancelled': case 'mk_claimed': if (typeof MK !== 'undefined') MK.onMsg(m); break; // ตลาดกลาง (market.js)
     case 'saved': NET.savedAt = Date.now(); if (G && NET.session) rosterUpsert(NET.session.name, NET.session.token, G.p, 1); break;
@@ -146,8 +147,22 @@ function chatLine(name, text, color) {
 // แผงปาร์ตี้มุมซ้าย
 function drawPartyHud() {
   if (!NET.party.length) return; let y = 140; ctx.textAlign = 'left';
-  ctx.font = '12px Pridi'; ctx.fillStyle = '#7aff9a'; ctx.fillText('ปาร์ตี้', 16, y); y += 6;
-  for (const m of NET.party) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(14, y, 150, 28); ctx.fillStyle = '#e8dcc0'; ctx.fillText(m.name + ' · Lv' + m.lv, 20, y + 13);
+  ctx.font = '12px Pridi'; ctx.fillStyle = '#7aff9a'; ctx.fillText('ปาร์ตี้ ' + (NET.party.length + 1) + '/4' + (NET.partyLead === NET.id ? ' · คุณเป็นหัวหน้า 👑' : ''), 16, y); y += 6;
+  for (const m of NET.party) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(14, y, 150, 28); ctx.fillStyle = m.id === NET.partyLead ? '#ffd84a' : '#e8dcc0'; ctx.fillText((m.id === NET.partyLead ? '👑 ' : '') + m.name + ' · Lv' + m.lv, 20, y + 13);
     ctx.fillStyle = '#300'; ctx.fillRect(20, y + 18, 138, 5); ctx.fillStyle = '#d02020'; ctx.fillRect(20, y + 18, 138 * clamp((m.hp || 0) / 100, 0, 1), 5); y += 32; }
 }
 function otherHp(o) { const x = o.x - cam.x, y = o.y - cam.y + 12; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(x - 20, y, 40, 4); ctx.fillStyle = o.party ? '#3ad03a' : '#c02a2a'; ctx.fillRect(x - 20, y, 40 * (o.hp == null ? 1 : o.hp / 100), 4); }
+
+// ---------- ป๊อปอัปคำชวนเข้าปาร์ตี้ (ปุ่มรับ/ปฏิเสธ) ----------
+let _invBox = null, _invTimer = 0;
+function hideInvite() { if (_invBox) { _invBox.remove(); _invBox = null; } clearTimeout(_invTimer); }
+function showInvite(from, ttl) {
+  hideInvite();
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;top:88px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(10,22,14,.94);border:1px solid #7aff9a;border-radius:8px;padding:10px 14px;color:#e8f6e8;font:14px Pridi,serif;display:flex;gap:10px;align-items:center;box-shadow:0 0 14px rgba(122,255,154,.35)';
+  const label = document.createElement('span'); label.textContent = '🛡 ' + from + ' ชวนเข้าปาร์ตี้';
+  const mk = (txt, cmd, bg) => { const b = document.createElement('button'); b.textContent = txt; b.style.cssText = 'cursor:pointer;border:1px solid #fff3;border-radius:5px;padding:4px 10px;color:#fff;background:' + bg; b.onclick = () => { nsend({ t: 'chat', text: cmd }); hideInvite(); }; return b; };
+  box.append(label, mk('รับ', '/accept', '#1f7a3a'), mk('ปฏิเสธ', '/decline', '#7a2a2a'));
+  document.body.appendChild(box); _invBox = box;
+  _invTimer = setTimeout(hideInvite, Math.max(5, +ttl || 60) * 1000);
+}
