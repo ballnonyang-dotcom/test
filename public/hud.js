@@ -88,7 +88,7 @@ function drawPlayerPlate(p) {
   if (ready(im)) { const fw = im.naturalWidth / 6, fh = im.naturalHeight / 7; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, fw * .11, 0, fw * .78, fh * .68, cx - 42, cy - 40, 84, 90); } ctx.restore();
   const F = portraitFrame(); ctx.drawImage(F, cx - 48, cy - 46);
   // ป้ายเลเวล + ชื่อ
-  const P = panelFrame(250, 62, { a: .82 }); ctx.drawImage(P, 92, 14); ctx.textAlign = 'left';
+  const P = panelFrame(250, 76, { a: .82 }); ctx.drawImage(P, 92, 14); ctx.textAlign = 'left';
   ctx.font = '600 15px "Cinzel", Pridi, serif'; ctx.fillStyle = GOLD[1]; ctx.fillText('Lv. ' + p.lv, 104, 33); const lw = ctx.measureText('Lv. ' + p.lv).width;
   ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#e8dcc0'; ctx.fillText(p.name, 112 + lw, 33);
   ctx.textAlign = 'right'; ctx.font = '600 12px "Cinzel", Pridi, serif'; ctx.fillStyle = '#7ad8ff'; ctx.fillText('Job ' + p.jlv, 330, 33); ctx.textAlign = 'left';
@@ -96,7 +96,12 @@ function drawPlayerPlate(p) {
   glossBar(104, 40, 226, 12, hpK, VIS.PAL.hp, HUD.hpLag); glossBar(104, 56, 226, 9, mpK, VIS.PAL.mp);
   ctx.drawImage(barFrame(226, 12), 100, 36); ctx.drawImage(barFrame(226, 9), 100, 52);
   label(fmt(Math.max(0, p.hp)) + ' / ' + fmt(ST.maxHp), 217, 50, '#fff', 'bold 11px Pridi, serif'); label(fmt(p.mp) + ' / ' + fmt(ST.maxMp), 217, 64, '#dfe8ff', '10px Pridi, serif');
-  ctx.textAlign = 'left'; ctx.font = '11px Pridi, serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText('ออนไลน์ ' + (G.others.size + 1) + ' คน', 100, 92);
+  // หลอด Job EXP (ย้ายมาไว้ใต้หลอดมานา)
+  const jk = p.jlv >= MAX_JLV ? 1 : clamp(p.jxp / jxpNeed(p.jlv), 0, 1);
+  glossBar(104, 70, 226, 9, jk, VIS.PAL.job); ctx.drawImage(barFrame(226, 9), 100, 66);
+  for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(104 + 226 * i / 10, 70, 1, 9); }
+  ctx.textAlign = 'center'; label(p.jlv >= MAX_JLV ? 'JOB ' + p.jlv + ' · สูงสุด' : 'JOB ' + p.jlv + ' · ' + fmt(p.jxp) + ' / ' + fmt(jxpNeed(p.jlv)) + ' (' + (jk * 100).toFixed(1) + '%)', 217, 78, '#e8f8ff', '9px Pridi, serif');
+  ctx.textAlign = 'left'; ctx.font = '11px Pridi, serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText('ออนไลน์ ' + (G.others.size + 1) + ' คน', 100, 106);
 }
 
 // ---------- HUD หลัก ----------
@@ -106,12 +111,11 @@ function drawHUD() {
   // แผงล่าง (ขยายเต็มความกว้างเพื่อรองรับช่องสกิล 12 ช่อง · ลบลูกแก้วเลือด/มานาด้านล่างออก)
   const pw = W - 160, px0 = (W - pw) / 2, py0 = H - 100; ctx.drawImage(panelFrame(pw, 100, { gem: '#e8c25a' }), px0, py0);
   // EXP
-  const xk = p.lv >= MAX_LV ? 1 : p.xp / xpNeed(p.lv), jk = p.jlv >= MAX_JLV ? 1 : p.jxp / jxpNeed(p.jlv), ex = px0 + 24, ew = pw - 48, ey = py0 + 7, jy = py0 + 20, bh = 11;
+  const xk = p.lv >= MAX_LV ? 1 : p.xp / xpNeed(p.lv), ex = px0 + 24, ew = pw - 48, ey = py0 + 7, bh = 11;
   const bar = (y, k, pal, txt) => { glossBar(ex, y, ew, bh, clamp(k, 0, 1), pal); ctx.drawImage(barFrame(ew, bh), ex - 4, y - 4);
     for (let i = 1; i < 10; i++) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(ex + ew * i / 10, y, 1, bh); }
     ctx.textAlign = 'center'; label(txt, W / 2, y + bh - 2, '#f6ecc8', '10px Pridi, serif'); };
   bar(ey, xk, VIS.PAL.xp, p.lv >= MAX_LV ? 'LV ' + p.lv + ' · เลเวลสูงสุด' : 'LV ' + p.lv + ' · EXP ' + fmt(p.xp) + ' / ' + fmt(xpNeed(p.lv)) + '  (' + (xk * 100).toFixed(1) + '%)  · +' + STAT_PTS_PER_LV + ' แต้มสเตตัส/เวล');
-  bar(jy, jk, VIS.PAL.job, p.jlv >= MAX_JLV ? 'JOB ' + p.jlv + ' · Job สูงสุด' : 'JOB ' + p.jlv + ' · EXP ' + fmt(p.jxp) + ' / ' + fmt(jxpNeed(p.jlv)) + '  (' + (jk * 100).toFixed(1) + '%)  · +' + SKILL_PTS_PER_JLV + ' แต้มสกิล/Job Lv');
   // ทอง / เศษวิญญาณ / อาชีพ
   ctx.textAlign = 'left'; const ix = px0 + 18, iy = py0 + 36;
   drawItemSheet(ctx, { kind: 'gold' }, ix + 8, iy + 6, 20); ctx.font = '13px Pridi, serif'; ctx.fillStyle = '#f2d24b'; ctx.fillText(fmt(p.gold), ix + 22, iy + 11);
@@ -154,7 +158,7 @@ function drawHUD() {
     ctx.drawImage(panelFrame(Math.ceil(w), 22, { a: .9 }), bx2, by2); ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#ffd84a', bx2 + 10, by2 + 11, 14, .5 + Math.sin(G.t * 4) * .3); ctx.globalCompositeOperation = 'source-over';
     ctx.textAlign = 'left'; ctx.fillStyle = '#ffd84a'; ctx.fillText(t, bx2 + 18, by2 + 15); HUD_R.push({ x: bx2, y: by2, w, h: 22, k: 'pts' }); }
   // บัฟ
-  p.buffs.forEach((b, i) => { const x = 100 + i * 112, y = 100; ctx.drawImage(panelFrame(106, 22, { a: .8 }), x, y); ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#ffe07a', x + 12, y + 11, 10, .6); ctx.globalCompositeOperation = 'source-over';
+  p.buffs.forEach((b, i) => { const x = 100 + i * 112, y = 114; ctx.drawImage(panelFrame(106, 22, { a: .8 }), x, y); ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#ffe07a', x + 12, y + 11, 10, .6); ctx.globalCompositeOperation = 'source-over';
     ctx.textAlign = 'left'; ctx.font = '11px Pridi'; ctx.fillStyle = '#ffe9a0'; ctx.fillText(b.name.slice(0, 9) + ' ' + b.t.toFixed(0) + 'ว', x + 22, y + 15); });
   // ข้อความระบบ
   ctx.textAlign = 'left'; G.msg.forEach((m, i) => { ctx.globalAlpha = Math.min(1, m.life); ctx.font = '14px Pridi'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.9)'; ctx.lineJoin = 'round'; ctx.strokeText(m.t, 20, 236 + i * 20); ctx.fillStyle = m.c; ctx.fillText(m.t, 20, 236 + i * 20); }); ctx.globalAlpha = 1;
