@@ -40,6 +40,7 @@ function sanitizeItem(raw) {
   }
   if (Array.isArray(raw.runes)) it.runes = raw.runes.slice(0, 6).filter(r => typeof r === 'string' && ID_RE.test(r));
   if (it.runes.length > it.sockets) it.sockets = it.runes.length;
+  if (raw.bound || raw.soulbound) it.bound = 1; // ผูกวิญญาณ: คงสถานะไว้ (แลกเปลี่ยน/ลงตลาดไม่ได้)
   if (raw.setId != null) { const s = cleanStr(raw.setId, 20); if (/^[A-Za-z0-9_]+$/.test(s)) it.setId = s; }
   if (raw.dmg != null) it.dmg = clampNum(raw.dmg, 0, 999999, 0);
   if (raw.def != null) it.def = clampNum(raw.def, 0, 999999, 0);
@@ -100,6 +101,7 @@ module.exports = function createMarket(ctx) {
       case 'mk_sell': {
         const ref = m.ref, item = sanitizeItem(m.item), price = clampInt(m.price, 0, MAX_PRICE, 0);
         if (!item) return err(c, 'ไอเทมไม่ถูกต้อง', ref);
+        if (item.bound) return err(c, 'ไอเทมผูกวิญญาณ ลงขายไม่ได้', ref);
         if (price < 1) return err(c, 'ตั้งราคาอย่างน้อย 1 ทอง', ref);
         const hours = HOURS.includes(+m.hours) ? +m.hours : 24;
         let mine = 0; for (const l of listings.values()) if (l.seller === c.acc.key) mine++;

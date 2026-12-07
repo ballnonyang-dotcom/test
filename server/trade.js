@@ -1,9 +1,13 @@
 // ห้วงประภาคารมืด — ระบบแลกเปลี่ยนของระหว่างผู้เล่น (Trade)
-// ขั้นตอน: ขอเทรด → อีกฝ่ายรับ → ต่างฝ่ายใส่ของ/ทอง → ล็อกข้อเสนอ → ยืนยันสุดท้าย → ทั้งสองฝั่งหักของแล้วแจ้ง "tr_give"
+// ขั้นตอน: ขอเทรด → อีกฝ่ายรับ → ต่างฝ่ายใส่ของ/ทอง (12 ช่อง) → Lock → Confirm → ทั้งสองฝั่งหักของแล้วแจ้ง "tr_give"
 // → เซิร์ฟเวอร์ส่งของให้อีกฝั่งผ่านกล่องจดหมาย (ไม่มีของหาย/ก๊อปปี้ถ้ามีใครหลุดกลางทาง: ถ้ายังไม่ครบสองฝั่ง ของที่ถูกหักแล้วจะถูกคืนทางจดหมาย)
 'use strict';
 
-const INVITE_TTL = 60000, MAX_ITEMS = 8, MAX_GOLD = 999999999, GIVE_TIMEOUT = 15000, IDLE_TIMEOUT = 5 * 60000;
+const INVITE_TTL = 60000, MAX_ITEMS = 12, MAX_GOLD = 999999999, GIVE_TIMEOUT = 15000, IDLE_TIMEOUT = 5 * 60000;
+// หน่วงปุ่ม Confirm หลังทั้งสองฝ่ายล็อกครบ (กันสลับของวินาทีสุดท้าย · ทุกครั้งที่มีใครแก้ข้อเสนอ ล็อกจะหลุดแล้วนับใหม่)
+const CONFIRM_COOLDOWN = 2500;
+// ไอเทมผูกวิญญาณ (Soulbound) / ห้ามแลกเปลี่ยน — เซิร์ฟเวอร์ปฏิเสธเองแม้ไคลเอนต์จะส่งมา
+const isBound = it => !!(it && (it.bound || it.soulbound));
 
 module.exports = function createTrade(ctx) {
   const { clients, send, sanitizeItem, addMail } = ctx;
@@ -22,18 +26,24 @@ module.exports = function createTrade(ctx) {
     const items = [], seen = new Set();
     for (const r of rawItems) {
       const it = sanitizeItem(r); if (!it) return null;
+      if (isBound(it) || isBound(r)) return { bound: it.name || it.id };
       const k = it.kind === 'gear' ? 'g' + it.uid : it.kind + ':' + it.id;
       if (seen.has(k)) return null; seen.add(k); items.push(it);
     }
     let gold = Math.floor(+rawGold); if (!Number.isFinite(gold) || gold < 0) gold = 0;
     return { items, gold: Math.min(gold, MAX_GOLD) };
   }
+  const isEmpty = o => !o.items.length && !o.gold;
 
   const sideOf = (t, c) => t.sides.indexOf(c.id);
   const side = (t, i) => ({ items: t.offer[i].items, gold: t.offer[i].gold, lock: t.lock[i], ok: t.ok[i] });
+  const infoOf = (t, i) => { const c = clients.get(t.sides[i]); return c && c.st ? { name: t.names[i], lv: c.st.lv | 0 || 1, cls: String(c.st.cls || 'novice') } : { name: t.names[i], lv: 1, cls: 'novice' }; };
   function pushState(t) {
-    for (let i = 0; i < 2; i++) { const c = clients.get(t.sides[i]); if (c) send(c, { t: 'tr_state', tid: t.id, with: t.names[1 - i], phase: t.phase, mine: side(t, i), theirs: side(t, 1 - i) }); }
+    const cd = t.cdUntil > Date.now() ? t.cdUntil - Date.now() : 0; // เวลาที่เหลือก่อนกด Confirm ได้ (ms)
+    for (let i = 0; i < 2; i++) { const c = clients.get(t.sides[i]); if (c) send(c, { t: 'tr_state', tid: t.id, with: t.names[1 - i], partner: infoOf(t, 1 - i), phase: t.phase, cd, rev: t.rev, by: t.by === i ? 'me' : t.by === 1 - i ? 'them' : '', mine: side(t, i), theirs: side(t, 1 - i) }); }
   }
+  // มีการแก้ข้อเสนอ → ปลดล็อกทั้งสองฝั่งทันที + ยกเลิกการยืนยัน
+  function resetLocks(t, by) { t.lock = [0, 0]; t.ok = [0, 0]; t.cdUntil = 0; t.rev++; t.by = by; }
 
   // ปิดการเทรด · ถ้ามีฝั่งที่หักของไปแล้ว (gives) แต่ยังไม่ครบ → คืนของทางจดหมาย
   function closeTrade(t, why, ok) {
@@ -84,9 +94,9 @@ module.exports = function createTrade(ctx) {
     if (c.acc.jailed || host.acc.jailed) return err(c, 'ผู้เล่นที่อยู่ในคุกแลกเปลี่ยนไม่ได้');
     if (c.trade || host.trade) return err(c, 'อีกฝ่ายหรือคุณกำลังแลกเปลี่ยนอยู่');
     const t = { id: nextTid++, sides: [host.id, c.id], keys: [host.acc.key, c.acc.key], names: [host.acc.name, c.acc.name],
-      offer: [{ items: [], gold: 0 }, { items: [], gold: 0 }], lock: [0, 0], ok: [0, 0], gives: [0, 0], phase: 'edit', last: Date.now(), timer: 0 };
+      offer: [{ items: [], gold: 0 }, { items: [], gold: 0 }], lock: [0, 0], ok: [0, 0], gives: [0, 0], phase: 'edit', last: Date.now(), timer: 0, cdUntil: 0, rev: 0, by: -1 };
     trades.set(t.id, t); host.trade = c.trade = t.id;
-    for (let i = 0; i < 2; i++) send(clients.get(t.sides[i]), { t: 'tr_open', tid: t.id, with: t.names[1 - i] });
+    for (let i = 0; i < 2; i++) send(clients.get(t.sides[i]), { t: 'tr_open', tid: t.id, with: t.names[1 - i], partner: infoOf(t, 1 - i), max: MAX_ITEMS });
     pushState(t);
   }
 
@@ -109,14 +119,20 @@ module.exports = function createTrade(ctx) {
       case 'tr_offer': {
         if (t.phase !== 'edit') return;
         const o = cleanOffer(m.items, m.gold); if (!o) return err(c, 'ข้อเสนอไม่ถูกต้อง (สูงสุด ' + MAX_ITEMS + ' ชิ้น)');
-        t.offer[i] = o; t.lock = [0, 0]; t.ok = [0, 0]; pushState(t); break; }
+        if (o.bound) { pushState(t); return err(c, '「' + o.bound + '」ผูกวิญญาณ แลกเปลี่ยนไม่ได้'); }
+        t.offer[i] = o; resetLocks(t, i); pushState(t); break; }
       case 'tr_lock': {
-        if (t.phase !== 'edit') return; t.lock[i] = 1; t.ok = [0, 0];
+        if (t.phase !== 'edit') return;
+        if (isEmpty(t.offer[0]) && isEmpty(t.offer[1])) return err(c, 'ยังไม่มีของหรือทองในข้อเสนอ');
+        if (t.lock[i]) return; t.lock[i] = 1; t.ok = [0, 0];
+        if (t.lock[0] && t.lock[1]) t.cdUntil = Date.now() + CONFIRM_COOLDOWN; // ครบสองฝ่ายแล้ว → หน่วงปุ่ม Confirm
         pushState(t); break; }
       case 'tr_unlock': {
-        if (t.phase !== 'edit') return; t.lock = [0, 0]; t.ok = [0, 0]; pushState(t); break; }
+        if (t.phase !== 'edit' || !t.lock[i]) return; t.lock[i] = 0; t.ok = [0, 0]; t.cdUntil = 0; pushState(t); break; }
       case 'tr_ok': {
-        if (t.phase !== 'edit' || !(t.lock[0] && t.lock[1])) return; t.ok[i] = 1; pushState(t);
+        if (t.phase !== 'edit' || !(t.lock[0] && t.lock[1])) return;
+        if (Date.now() < t.cdUntil - 100) return err(c, 'รอสักครู่ก่อนกดยืนยัน (กันการสลับของ)');
+        t.ok[i] = 1; pushState(t);
         if (t.ok[0] && t.ok[1]) {
           t.phase = 'commit'; pushState(t);
           for (let k = 0; k < 2; k++) { const cc = clients.get(t.sides[k]); if (cc) send(cc, { t: 'tr_commit', tid: t.id }); }
